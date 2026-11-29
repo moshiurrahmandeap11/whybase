@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Documentation — WhyBase CLI, MCP Tools &amp; .ai-context Reference</title>
+  <meta name="description" content="Complete documentation for WhyBase: CLI commands (init, ui, watch, inspect, pr-check, doctor), 6 MCP tools, .ai-context storage format, multi-repo auto-scan, and CI gates." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://whybase.moshiur.pro/docs.html" />
+  <meta name="theme-color" content="#08090c" />
+
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://whybase.moshiur.pro/docs.html" />
+  <meta property="og:title" content="WhyBase Documentation — CLI, MCP Tools &amp; Architecture" />
+  <meta property="og:description" content="Learn how to install WhyBase, configure MCP across Cursor, Claude Code, VS Code, Windsurf, and run blast-radius PR gates in CI." />
+  <meta property="og:image" content="https://whybase.moshiur.pro/og-image.png" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "headline": "WhyBase Documentation — CLI, MCP Tools and .ai-context Reference",
+    "url": "https://whybase.moshiur.pro/docs.html",
+    "author": {
+      "@type": "Person",
+      "name": "Moshiur Rahman Deap",
+      "url": "https://moshiur.pro"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <span class="logo-box" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <line x1="6" y1="6" x2="18" y2="12" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/>
+            <line x1="6" y1="18" x2="18" y2="12" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="6" cy="6" r="2.8" fill="#60a5fa"/>
+            <circle cx="6" cy="18" r="2.8" fill="#10b981"/>
+            <circle cx="18" cy="12" r="3" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span>WhyBase</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="/">Overview</a>
+        <a href="#quickstart">Quickstart</a>
+        <a href="#cli">CLI Reference</a>
+        <a href="#mcp">MCP Server</a>
+        <a href="#ci-gate">CI Gate</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/moshiurrahmandeap11/whybase" class="btn btn-sm" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.npmjs.com/package/whybase" class="btn btn-sm btn-primary" target="_blank" rel="noopener">npm</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container docs-grid">
+    <aside class="docs-nav" aria-label="Documentation sections">
+      <a href="#quickstart">Quickstart</a>
+      <a href="#cli">CLI Commands</a>
+      <a href="#mcp">MCP Tools &amp; Resources</a>
+      <a href="#context-layout">.ai-context Layout</a>
+      <a href="#ci-gate">GitHub Actions PR Check</a>
+    </aside>
+
+    <article class="docs-article">
+      <span class="tag tag-blue mono" style="margin-bottom:12px;">DOCUMENTATION</span>
+      <h1 class="display">WhyBase Reference Guide</h1>
+      <p>Requirements: Node.js 20.0.0 or higher and Git installed on your PATH.</p>
+
+      <h2 id="quickstart">Quickstart</h2>
+      <p>Initialize WhyBase inside any single repository or multi-repo parent workspace:</p>
+      <pre class="code-block mono">cd your-project
+npx whybase init --all --sync-rules</pre>
+      <p>Or install globally for instant CLI access across all projects:</p>
+      <pre class="code-block mono">npm install -g whybase
+whybase init --all
+whybase ui</pre>
+
+      <h2 id="cli">CLI Commands</h2>
+      <table class="docs-table">
+        <thead>
+          <tr><th>Command</th><th>Purpose</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="mono">whybase init [--all] [--local] [--ollama] [--sync-rules]</td><td>Builds Git + AST graph, creates <code>.ai-context/</code>, writes IDE MCP configs, and installs non-blocking post-commit hook.</td></tr>
+          <tr><td class="mono">whybase ui [--port 4173] [--no-watch]</td><td>Launches the local web dashboard with interactive Dependency Graph, Blast Radius SVG, Fragile Zones, Decisions CRUD, and Click-to-Open IDE.</td></tr>
+          <tr><td class="mono">whybase watch</td><td>Watches source files and keeps <code>.ai-context/.cache/graph.json</code> incrementally updated in real time.</td></tr>
+          <tr><td class="mono">whybase sync [--ollama]</td><td>Re-scans Git history and AST dependencies incrementally using cached <code>mtimeMs</code> entries.</td></tr>
+          <tr><td class="mono">whybase inspect &lt;file&gt; [--symbol name]</td><td>Prints Git fragile score, symbol callers, direct callers, and matching guardrails in the terminal.</td></tr>
+          <tr><td class="mono">whybase decide "&lt;title&gt;" --rule "..." --context "..."</td><td>Creates a numbered ADR Markdown file under <code>.ai-context/decisions/</code>.</td></tr>
+          <tr><td class="mono">whybase rules-sync</td><td>Mirrors <code>rules.yaml</code> and decisions cleanly into <code>.cursorrules</code>, <code>CLAUDE.md</code>, <code>.continuerules</code>, and <code>AGENTS.md</code>.</td></tr>
+          <tr><td class="mono">whybase pr-check [--base main] [--markdown] [--fail-on-score N] [--max-impact N]</td><td>Evaluates changed files in a branch or PR for blast radius and fragile zone risk gates.</td></tr>
+          <tr><td class="mono">whybase doctor</td><td>Checks <code>.ai-context/</code>, MCP configs, Git hooks, and local Ollama availability.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="mcp">MCP Tools &amp; Resources</h2>
+      <p>Start the MCP server manually over stdio with <code>whybase serve</code> (configured automatically by <code>whybase init</code>):</p>
+      <ul>
+        <li><code>get_architecture_map</code> — Module directories, exports, dependencies, and detected HTTP routes.</li>
+        <li><code>why_this_exists</code> — Git commits, bug-fix history, co-changed files, symbol callers, AI summaries, and ADRs.</li>
+        <li><code>get_blast_radius</code> — Direct, symbol-level, and transitive dependents plus impacted tests and routes.</li>
+        <li><code>get_fragile_zones</code> — Time-weighted bug-fix and revert hotspots across single or multi-repo workspaces.</li>
+        <li><code>get_guardrails</code> — Glob-scoped rules and decisions with optional keyword search (<code>query</code>).</li>
+        <li><code>record_decision</code> — Saves permanent architectural decisions mid-chat into <code>.ai-context/decisions/</code>.</li>
+      </ul>
+      <p>Exposed MCP Resources: <code>whybase://overview</code>, <code>whybase://guardrails</code>, and <code>whybase://hotspots</code>.</p>
+
+      <h2 id="context-layout">.ai-context/ Storage Layout</h2>
+      <pre class="code-block mono">your-repo/
+└── .ai-context/
+    ├── config.yaml          # Ignore paths, maxGitCommits, Ollama settings (commit)
+    ├── rules.yaml           # Global and glob-scoped guardrails (commit)
+    ├── decisions/           # Markdown ADRs (commit)
+    ├── summaries.json       # Compact hotspot &amp; project snapshot (commit)
+    └── .cache/              # Local graph.json cache (git-ignored automatically)</pre>
+
+      <h2 id="ci-gate">GitHub Actions PR Check</h2>
+      <p>Use <code>whybase pr-check</code> in CI to summarize blast radius and enforce safety gates:</p>
+      <pre class="code-block mono">npx whybase pr-check --base origin/main --markdown --fail-on-score 12 --max-impact 25</pre>
+    </article>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>WhyBase Documentation · <a href="https://whybase.moshiur.pro/" style="color:var(--text);">whybase.moshiur.pro</a></div>
+      <div class="footer-links mono">
+        <a href="/">Home</a>
+        <a href="https://github.com/moshiurrahmandeap11/whybase" target="_blank" rel="noopener">GitHub</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

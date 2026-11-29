@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhyBase — Local AST &amp; Git Knowledge Graph MCP Server</title>
+  <meta name="description" content="WhyBase is a 100% local Model Context Protocol (MCP) server and AST + Git knowledge graph that gives Cursor, Claude Code, VS Code, Windsurf, and Antigravity codebase memory, blast radius, fragile hotspots, and architectural guardrails." />
+  <meta name="keywords" content="WhyBase, MCP server, Model Context Protocol, AI codebase memory, blast radius analysis, AST dependency graph, Git hotspot analyzer, Cursor MCP, Claude Code MCP, VS Code Copilot MCP, .ai-context" />
+  <meta name="author" content="Moshiur Rahman Deap" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://whybase.moshiur.pro/" />
+  <meta name="theme-color" content="#08090c" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="WhyBase" />
+  <meta property="og:url" content="https://whybase.moshiur.pro/" />
+  <meta property="og:title" content="WhyBase — Codebase Memory &amp; Blast Radius MCP Server" />
+  <meta property="og:description" content="@codebase knows what is written. WhyBase knows why it exists and what breaks if you change it. Local AST + Git knowledge graph for AI coding tools." />
+  <meta property="og:image" content="https://whybase.moshiur.pro/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="WhyBase local knowledge graph and blast radius MCP server preview" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="WhyBase — Local Knowledge Graph MCP Server" />
+  <meta name="twitter:description" content="Give Cursor, Claude Code, VS Code, Windsurf, and Antigravity permanent memory of why your code exists and what breaks when you edit it." />
+  <meta name="twitter:image" content="https://whybase.moshiur.pro/og-image.png" />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "WhyBase",
+        "url": "https://whybase.moshiur.pro/",
+        "description": "Universal .ai-context MCP Knowledge Server for AI coding editors."
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "WhyBase",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "softwareVersion": "0.1.0",
+        "url": "https://whybase.moshiur.pro/",
+        "downloadUrl": "https://www.npmjs.com/package/whybase",
+        "codeRepository": "https://github.com/moshiurrahmandeap11/whybase",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Moshiur Rahman Deap",
+          "url": "https://moshiur.pro"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": [
+          "Zero-config Model Context Protocol (MCP) stdio server",
+          "Multi-language AST dependency and symbol-level caller graph",
+          "Git commit history, bug-fix hotspots, and co-change coupling analysis",
+          "Downstream blast-radius traversal for files, routes, and tests",
+          "Local visual knowledge graph dashboard with click-to-open IDE",
+          "Git-tracked .ai-context architectural decisions and rules sync"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is WhyBase different from @codebase RAG indexing in Cursor or Copilot?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Vector @codebase search indexes current file text to show what is written today. WhyBase indexes Git commit history, bug-fix density, reverts, symbol callers, and saved architectural decisions so AI tools know why defensive code exists and what downstream routes or tests break before editing."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does WhyBase send source code or commit history to cloud APIs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. WhyBase runs 100% locally over stdio using Node.js, static AST parsing, and local git log. Optional AI hotspot summaries use your local Ollama instance if enabled."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which AI editors and programming languages are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "WhyBase auto-configures MCP and guardrail rules for Cursor, Claude Code, VS Code Copilot, Continue, Windsurf, and Antigravity. Dependency graphs support TypeScript, JavaScript, Python, Go, Rust, PHP, and Java, including multi-repo workspaces."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I install and initialize WhyBase in a repository?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Run npx whybase init inside any Git repository with Node.js 20+. WhyBase indexes your codebase, generates .ai-context/ guardrails, registers the MCP server for detected editors, and installs a non-blocking post-commit hook in seconds."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <span class="logo-box" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <line x1="6" y1="6" x2="18" y2="12" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/>
+            <line x1="6" y1="18" x2="18" y2="12" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="6" cy="6" r="2.8" fill="#60a5fa"/>
+            <circle cx="6" cy="18" r="2.8" fill="#10b981"/>
+            <circle cx="18" cy="12" r="3" fill="#ffffff"/>
+          </svg>
+        </span>
+        <span>WhyBase</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#mcp-tools">MCP Tools</a>
+        <a href="/docs.html">Documentation</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="https://github.com/moshiurrahmandeap11/whybase" class="btn btn-sm" target="_blank" rel="noopener">GitHub</a>
+        <a href="/docs.html" class="btn btn-sm btn-primary">Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="tag tag-blue mono">v0.1.0 · MCP KNOWLEDGE SERVER</span>
+          <h1 class="display">Codebase memory for every AI coding tool.</h1>
+          <p class="hero-lead">
+            <code>@codebase</code> knows what is written today. <strong>WhyBase</strong> knows <em>why</em> it exists, which symbols break if you change it, and which files are fragile — 100% locally.
+          </p>
+
+          <div class="install-box">
+            <span class="mono" style="color:#6ee7b7;">$</span>
+            <code class="install-cmd mono">npx whybase init</code>
+            <button class="copy-btn mono" data-copy="npx whybase init">Copy</button>
+          </div>
+
+          <div class="hero-cta-row">
+            <a href="/docs.html" class="btn btn-primary">Read Documentation</a>
+            <a href="https://www.npmjs.com/package/whybase" class="btn" target="_blank" rel="noopener">View on npm</a>
+          </div>
+
+          <div class="meta-strip mono">
+            <span>MIT Open Source</span>
+            <span>Node.js 20+</span>
+            <span>Zero Cloud APIs</span>
+            <span>Multi-Repo Ready</span>
+          </div>
+        </div>
+
+        <div class="window" aria-label="WhyBase Interactive Preview">
+          <div class="win-head">
+            <div class="win-dots"><span></span><span></span><span></span></div>
+            <div class="win-tabs">
+              <button class="win-tab active mono" data-win-tab="blast">Blast Radius</button>
+              <button class="win-tab mono" data-win-tab="cli">Terminal Init</button>
+            </div>
+            <span class="mono" style="font-size:11px; color:var(--dim);">127.0.0.1:4173</span>
+          </div>
+          <div class="win-body">
+            <div data-win-panel="blast">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+                <span class="mono" style="font-size:13px; color:#ffffff;">src/core/decisions.ts</span>
+                <span class="tag tag-ok mono">Impacted: 13</span>
+              </div>
+              <svg viewBox="0 0 520 215" style="width:100%; height:auto; display:block; background:#090a0d; border:1px solid var(--border); border-radius:6px;" role="img" aria-label="Blast radius dependency diagram">
+                <path d="M 130 78 C 165 78, 165 108, 200 108" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-opacity="0.7"/>
+                <path d="M 130 138 C 165 138, 165 108, 200 108" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-opacity="0.7"/>
+                <path d="M 320 108 C 355 108, 355 55, 390 55" fill="none" stroke="#10b981" stroke-width="1.5" stroke-opacity="0.75"/>
+                <path d="M 320 108 C 355 108, 355 108, 390 108" fill="none" stroke="#10b981" stroke-width="1.5" stroke-opacity="0.75"/>
+                <path d="M 320 108 C 355 108, 355 161, 390 161" fill="none" stroke="#10b981" stroke-width="1.5" stroke-opacity="0.75"/>
+                <rect x="14" y="60" width="116" height="36" rx="5" fill="#111622" stroke="#3b82f6"/>
+                <text x="24" y="82" fill="#bfdbfe" font-size="11" font-family="JetBrains Mono, monospace">git-analyzer.ts</text>
+                <rect x="14" y="120" width="116" height="36" rx="5" fill="#111622" stroke="#3b82f6"/>
+                <text x="24" y="142" fill="#bfdbfe" font-size="11" font-family="JetBrains Mono, monospace">types.ts</text>
+                <rect x="200" y="90" width="120" height="36" rx="5" fill="#11221c" stroke="#10b981" stroke-width="1.4"/>
+                <text x="215" y="112" fill="#ffffff" font-size="11.5" font-family="JetBrains Mono, monospace">decisions.ts</text>
+                <rect x="390" y="37" width="116" height="36" rx="5" fill="#0f1916" stroke="#10b981"/>
+                <text x="402" y="59" fill="#a7f3d0" font-size="11" font-family="JetBrains Mono, monospace">cli/index.ts</text>
+                <rect x="390" y="90" width="116" height="36" rx="5" fill="#0f1916" stroke="#10b981"/>
+                <text x="402" y="112" fill="#a7f3d0" font-size="11" font-family="JetBrains Mono, monospace">mcp/tools.ts</text>
+                <rect x="390" y="143" width="116" height="36" rx="5" fill="#0f1916" stroke="#10b981"/>
+                <text x="402" y="165" fill="#a7f3d0" font-size="11" font-family="JetBrains Mono, monospace">ui/server.ts</text>
+              </svg>
+              <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                <span class="tag tag-warn mono">recordDecision (3 callers)</span>
+                <span class="tag mono">Co-changed: store.ts</span>
+              </div>
+            </div>
+
+            <div data-win-panel="cli" class="hidden">
+              <pre class="code-block mono" style="border:none; padding:6px;">$ npx whybase init --all --sync-rules
+
+  WHYBASE v0.1.0  |  Universal .ai-context MCP Knowledge Server
+
+  [OK] Indexed 1,518 code files (1,037 commits across 12 git repos)
+  [OK] Detected 30 fragile/hotspot files
+  [OK] Configured MCP targets: .mcp.json, .cursor/mcp.json, .vscode/mcp.json, .windsurf/mcp.json
+  [OK] Installed non-blocking git post-commit sync hook
+  [OK] Synced rules: .cursorrules, CLAUDE.md, .continuerules, AGENTS.md</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="tag mono">THE CONTEXT GAP</span>
+          <h2 class="display">Why AI coding agents still break production code</h2>
+          <p>Traditional RAG indexes current source text, leaving agents blind to historical bugs, team constraints, and cross-module coupling.</p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Missing "Why" Context</h3>
+            <p>Agents routinely strip out retry delays, race-condition locks, and defensive null guards because current syntax alone never reveals the outage that caused them.</p>
+          </article>
+          <article class="card">
+            <h3>Blind Downstream Edits</h3>
+            <p>Changing an exported utility or database helper without tracing direct callers, symbol usages, and affected API routes causes silent regressions.</p>
+          </article>
+          <article class="card">
+            <h3>Fragmented Editor Rules</h3>
+            <p>Rules isolated in <code>.cursorrules</code>, <code>CLAUDE.md</code>, or <code>.continuerules</code> drift apart across editors and never stay synced automatically.</p>
+          </article>
+          <article class="card">
+            <h3>Multi-Repo Blindness</h3>
+            <p>Polyrepo and microservice workspaces split Git history across child folders. WhyBase auto-discovers nested Git repos and unifies hotspots in one graph.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="tag mono">CORE ARCHITECTURE</span>
+          <h2 class="display">Built for local speed, team memory, and zero lock-in</h2>
+          <p>Everything runs locally over Node.js 20+ with incremental mtime caching and Git-tracked Markdown/YAML guardrails.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Symbol-Level Blast Radius</h3>
+            <p>Uses the TypeScript Compiler API with <code>tsconfig.json</code> path aliases and workspace package resolution to trace exact exported symbols and downstream routes/tests.</p>
+          </article>
+          <article class="card">
+            <h3>Time-Weighted Hotspot Radar</h3>
+            <p>Parses commit history with rename tracking (<code>git log -M</code>) and recency weighting across bug fixes, reverts, and co-changed file coupling.</p>
+          </article>
+          <article class="card">
+            <h3>Polyglot Dependency Parsing</h3>
+            <p>Resolves intra-repo imports across TypeScript, JavaScript, Python, Go (<code>go.mod</code>), PHP (PSR-4), Rust (<code>crate::</code>), and Java.</p>
+          </article>
+          <article class="card">
+            <h3>Visual Knowledge Graph UI</h3>
+            <p>Run <code>whybase ui</code> to inspect interactive dependency graphs, expandable blast-radius flows, live SSE sync, and click files open directly inside your running IDE.</p>
+          </article>
+          <article class="card">
+            <h3>PR Check CI Quality Gate</h3>
+            <p>Run <code>whybase pr-check</code> in GitHub Actions to generate blast-radius Markdown summaries and fail builds when fragile or impact thresholds are exceeded.</p>
+          </article>
+          <article class="card">
+            <h3>100% Private Local Sync</h3>
+            <p>Zero API keys required. Optionally connect a local Ollama model (<code>--ollama</code>) to attach plain-English risk summaries to your hottest fragile modules.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 MCP Tools -->
+    <section class="section" id="mcp-tools">
+      <div class="container">
+        <div class="section-head">
+          <span class="tag mono">MODEL CONTEXT PROTOCOL</span>
+          <h2 class="display">Six structured MCP tools shared across every AI editor</h2>
+          <p>Click any tool below to inspect the exact JSON payload WhyBase returns to Cursor, Claude Code, VS Code Copilot, Continue, Windsurf, or Antigravity.</p>
+        </div>
+
+        <div class="mcp-layout">
+          <div class="mcp-list" role="tablist" aria-label="MCP Tools">
+            <button class="mcp-btn active" data-mcp-tool="get_blast_radius">
+              <span class="title mono">get_blast_radius</span>
+              <span class="sub">Direct, symbol, route &amp; test impact</span>
+            </button>
+            <button class="mcp-btn" data-mcp-tool="why_this_exists">
+              <span class="title mono">why_this_exists</span>
+              <span class="sub">Git origin, bug fixes, ADRs &amp; co-changes</span>
+            </button>
+            <button class="mcp-btn" data-mcp-tool="get_fragile_zones">
+              <span class="title mono">get_fragile_zones</span>
+              <span class="sub">Time-decayed bug-fix &amp; revert ranking</span>
+            </button>
+            <button class="mcp-btn" data-mcp-tool="get_architecture_map">
+              <span class="title mono">get_architecture_map</span>
+              <span class="sub">Modules, exports &amp; detected API routes</span>
+            </button>
+            <button class="mcp-btn" data-mcp-tool="get_guardrails">
+              <span class="title mono">get_guardrails</span>
+              <span class="sub">Glob-scoped rules, ADRs &amp; search</span>
+            </button>
+            <button class="mcp-btn" data-mcp-tool="record_decision">
+              <span class="title mono">record_decision</span>
+              <span class="sub">Persist ADRs directly to .ai-context/</span>
+            </button>
+          </div>
+
+          <div class="window">
+            <div class="win-head">
+              <div class="win-dots"><span></span><span></span><span></span></div>
+              <span class="mono" id="mcp-json-label" style="font-size:12px; color:var(--muted);">get_blast_radius() response</span>
+              <span class="tag mono">stdio JSON-RPC</span>
+            </div>
+            <div class="win-body" style="padding:14px;">
+              <pre class="code-block mono" id="mcp-json-output" style="border:none; min-height:290px;">{
+  "target": "src/core/decisions.ts",
+  "targetSymbol": "recordDecision",
+  "directDependents": [
+    "src/cli/index.ts",
+    "src/mcp/tools.ts",
+    "src/ui/server.ts"
+  ],
+  "symbolCallers": [
+    { "symbol": "recordDecision", "callers": ["src/cli/index.ts", "src/mcp/tools.ts", "src/ui/server.ts"] },
+    { "symbol": "getGuardrailsForPath", "callers": ["src/cli/pr-check.ts", "src/mcp/tools.ts"] }
+  ],
+  "affectedRoutes": ["POST /api/decisions"],
+  "relatedTests": ["test/git-decisions.test.ts", "test/phase4-upgrades.test.ts"],
+  "totalImpacted": 7
+}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="tag mono">FAQ</span>
+          <h2 class="display">Frequently asked questions</h2>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>How is WhyBase different from @codebase indexing in Cursor or Copilot?</summary>
+            <p>Vector <code>@codebase</code> search reads current file text to show what code exists today. WhyBase indexes Git history, bug-fix density, reverts, symbol-level callers, and team decision records so AI assistants understand why defensive code exists and what breaks if it changes.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Does WhyBase upload my source code or commit history anywhere?</summary>
+            <p>No. WhyBase executes 100% locally on your machine via Node.js, local <code>git log</code>, and an MCP <code>stdio</code> server. Optional hotspot summaries use your local Ollama server when explicitly enabled.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Which editors and programming languages does WhyBase support?</summary>
+            <p><code>whybase init</code> configures MCP targets for Cursor, Claude Code, VS Code Copilot, Continue, and Windsurf, and works with Antigravity and other MCP clients. Dependency graphs support TypeScript, JavaScript, Python, Go, PHP, Rust, and Java.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Can I share WhyBase rules and decisions with my team via Git?</summary>
+            <p>Yes. Rules (<code>.ai-context/rules.yaml</code>) and ADRs (<code>.ai-context/decisions/*.md</code>) are plain human-readable files meant to be committed to Git, while <code>.ai-context/.cache/</code> stays git-ignored per developer machine.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>WhyBase v0.1.0 · MIT License · Built by <a href="https://moshiur.pro" target="_blank" rel="noopener" style="color:var(--text);">Moshiur Rahman Deap</a></div>
+      <div class="footer-links mono">
+        <a href="/docs.html">Docs</a>
+        <a href="https://www.npmjs.com/package/whybase" target="_blank" rel="noopener">npm</a>
+        <a href="https://github.com/moshiurrahmandeap11/whybase" target="_blank" rel="noopener">GitHub</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
