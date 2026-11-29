@@ -1,0 +1,29 @@
+# Dependencies & build artifacts
+node_modules/
+dist/
+dist-test/
+coverage/
+*.tsbuildinfo
+*.tgz
+
+# Local WhyBase runtime & IDE MCP configs (may contain machine-specific paths)
+.ai-context/
+.mcp.json
+.cursor/
+.vscode/
+.windsurf/
+.cursorrules
+.continuerules
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Media, logs & OS artifacts
+*.mp4
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.ai-context/.cache/

@@ -1,0 +1,66 @@
+{
+  "name": "whybase",
+  "version": "0.1.0",
+  "description": "Universal .ai-context MCP Knowledge Server — gives AI coding tools memory of why your code exists, architectural decisions, fragile zones, and blast radius.",
+  "type": "module",
+  "bin": {
+    "whybase": "./dist/cli/index.js"
+  },
+  "main": "./dist/mcp/server.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsc -w -p tsconfig.json",
+    "test": "tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "prepublishOnly": "npm run build && npm test",
+    "start": "node dist/cli/index.js"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-context",
+    "knowledge-graph",
+    "dependency-graph",
+    "ast",
+    "git-history",
+    "blast-radius",
+    "cursor",
+    "continue",
+    "claude-code",
+    "windsurf",
+    "vscode"
+  ],
+  "author": "Moshiur Rahman Deap <https://moshiur.pro>",
+  "homepage": "https://whybase.moshiur.pro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moshiurrahmandeap11/whybase.git"
+  },
+  "bugs": {
+    "type": "url",
+    "url": "https://github.com/moshiurrahmandeap11/whybase/issues"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "commander": "^13.1.0",
+    "picocolors": "^1.1.1",
+    "typescript": "^5.8.2",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10"
+  }
+}
