@@ -2,13 +2,20 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import type { CommitSummary, FileGitStats } from './types.js';
+import type { CommitSummary, FileGitStats, HotspotTuningConfig } from './types.js';
 
 const execFileAsync = promisify(execFile);
 
 const COMMIT_MARKER = '__WHYBASE_COMMIT__';
-const BUG_FIX_RE = /\b(fix|fixed|fixes|bug|hotfix|patch|race|crash|issue|resolve|workaround|regression|prevent|guard)\b/i;
+const DEFAULT_BUG_FIX_RE = /\b(fix|fixed|fixes|bug|hotfix|patch|race|crash|issue|resolve|workaround|regression|prevent|guard)\b/i;
 const REVERT_RE = /\brevert\b/i;
+
+function compileBugFixRegex(keywords?: string[]): RegExp {
+  if (!keywords || keywords.length === 0) return DEFAULT_BUG_FIX_RE;
+  const escaped = keywords.map((k) => k.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).filter(Boolean);
+  if (escaped.length === 0) return DEFAULT_BUG_FIX_RE;
+  return new RegExp(`\\b(${escaped.join('|')})\\b`, 'i');
+}
 
 const HOTSPOT_CODE_EXTENSIONS = new Set([
   '.ts',
@@ -153,6 +160,7 @@ async function analyzeSingleRepo(
   gitRoot: string,
   workspaceRoot: string,
   maxCommits: number,
+  bugFixRe: RegExp,
   fileStats: Record<string, FileGitStats>,
   authorSets: Record<string, Set<string>>,
   scoreWeights: Record<string, MutableScoreWeights>
@@ -196,7 +204,7 @@ async function analyzeSingleRepo(
     if (!hash) continue;
 
     commitsInRepo++;
-    const isBugFix = BUG_FIX_RE.test(subject);
+    const isBugFix = bugFixRe.test(subject);
     const isRevert = REVERT_RE.test(subject);
     const weight = recencyWeight(date || '');
     const commitSummary: CommitSummary = {
@@ -283,7 +291,8 @@ async function analyzeSingleRepo(
  */
 export async function analyzeGitHistory(
   repoRoot: string,
-  maxCommits = 400
+  maxCommits = 400,
+  tuning: HotspotTuningConfig = {}
 ): Promise<GitAnalysisOutput> {
   const resolvedRoot = path.resolve(repoRoot);
   const gitRepos = await discoverGitRepos(resolvedRoot);
@@ -291,6 +300,12 @@ export async function analyzeGitHistory(
   if (gitRepos.length === 0) {
     return { totalCommitsScanned: 0, reposScanned: 0, fileStats: {}, hotspots: [] };
   }
+
+  const bugFixRe = compileBugFixRegex(tuning.bugFixKeywords);
+  const bugFixWeight = tuning.bugFixWeight ?? 3;
+  const revertWeight = tuning.revertWeight ?? 5;
+  const commitWeight = tuning.commitWeight ?? 0.5;
+  const minScore = tuning.minScore ?? 0;
 
   const fileStats: Record<string, FileGitStats> = {};
   const authorSets: Record<string, Set<string>> = {};
@@ -307,6 +322,7 @@ export async function analyzeGitHistory(
       gitRoot,
       resolvedRoot,
       perRepoLimit,
+      bugFixRe,
       fileStats,
       authorSets,
       scoreWeights
@@ -317,12 +333,16 @@ export async function analyzeGitHistory(
     stat.authors = Array.from(authorSets[filePath]);
     const sw = scoreWeights[filePath] || { weightedBugFixes: stat.bugFixes, weightedReverts: stat.reverts };
     stat.fragileScore = Number(
-      (sw.weightedBugFixes * 3 + sw.weightedReverts * 5 + Math.min(stat.commits, 20) * 0.5).toFixed(1)
+      (
+        sw.weightedBugFixes * bugFixWeight +
+        sw.weightedReverts * revertWeight +
+        Math.min(stat.commits, 20) * commitWeight
+      ).toFixed(1)
     );
   }
 
   const hotspots = Object.values(fileStats)
-    .filter((s) => s.bugFixes > 0 || s.reverts > 0 || s.commits >= 3)
+    .filter((s) => (s.bugFixes > 0 || s.reverts > 0 || s.commits >= 3) && s.fragileScore >= minScore)
     .sort((a, b) => b.fragileScore - a.fragileScore)
     .slice(0, 30);
 
@@ -391,7 +411,7 @@ export async function getSymbolHistory(
       date: date || '',
       author: author || 'unknown',
       subject,
-      isBugFix: BUG_FIX_RE.test(subject),
+      isBugFix: DEFAULT_BUG_FIX_RE.test(subject),
       isRevert: REVERT_RE.test(subject),
     });
   }

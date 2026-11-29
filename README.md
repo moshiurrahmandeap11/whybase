@@ -51,9 +51,11 @@ Running `whybase init` automatically:
 
 ## Key Features
 
-- **Symbol-Level & File Blast Radius:** TypeScript Compiler API parsing with `tsconfig.json` `paths` / `baseUrl`, workspace package resolution, `@/` & `~/` fallbacks, and reverse symbol caller tracking (`computeBlastRadius`).
-- **Polyglot Dependency Resolution:** Resolves intra-repo imports for TypeScript, JavaScript, Python (`.utils` & FastAPI routes), Go (`go.mod` modules), PHP (PSR-4 `composer.json`), Rust (`crate::`), and Java.
-- **Time-Weighted Fragile Hotspot Radar:** Tracks renames (`git log -M`), applies recency decay to bug-fix and revert history, and surfaces `coChangedWith` file coupling.
+- **Symbol-Level & File Blast Radius:** TypeScript Compiler API parsing with `tsconfig.json` `paths` / `baseUrl`, workspace package resolution, `@/` & `~/` fallbacks, and reverse symbol caller tracking (`computeBlastRadius`) for TS/JS.
+- **Polyglot Dependency Resolution:** Regex-based file/module dependency resolution for Python (`from ... import` symbol matching + FastAPI routes), Go (`go.mod`), PHP (PSR-4 `composer.json`), Rust (`crate::`), and Java (file-level blast radius).
+- **Tunable Fragile Hotspot Radar:** Commit-message keyword heuristic (`fix`, `revert`) with rename tracking (`git log -M`), recency decay, `coChangedWith` coupling, and configurable weights/keywords in `.ai-context/config.yaml`.
+- **Hardened Local Security:** Localhost UI enforces `Host`/`Origin` allowlists and per-session `X-WhyBase-Token` CSRF tokens; `record_decision` marks AI-created decisions `ai-unreviewed` until approved by a human; `init` supports `--dry-run`, `--no-global`, and creates `.whybase.bak` backups before updating `~/.continue/config.yaml`.
+- **Privacy Note:** `.ai-context/summaries.json` stores top fragile file paths and optional Ollama notes; add it to `.gitignore` on private repositories if you do not want hotspot paths or AI summaries committed.
 - **Incremental `mtimeMs` Sync & Live Watcher:** Skips re-parsing unchanged files via cached timestamps and keeps `.ai-context/` updated in real time with `whybase watch` or `whybase ui`.
 - **Interactive Web Dashboard (`whybase ui`):**
   - **Explorer & Blast Radius:** Interactive SVG dependency flow diagram (`Imports -> Target -> Direct Callers -> Transitive`) with expandable columns, symbol-level caller filters, co-changed peers, and recent commits.

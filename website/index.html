@@ -133,12 +133,12 @@
       <nav class="nav-links" aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#mcp-tools">MCP Tools</a>
-        <a href="/docs.html">Documentation</a>
+        <a href="/docs">Documentation</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div class="nav-actions">
         <a href="https://github.com/moshiurrahmandeap11/whybase" class="btn btn-sm" target="_blank" rel="noopener">GitHub</a>
-        <a href="/docs.html" class="btn btn-sm btn-primary">Get Started</a>
+        <a href="/docs" class="btn btn-sm btn-primary">Get Started</a>
       </div>
     </div>
   </header>
@@ -161,7 +161,7 @@
           </div>
 
           <div class="hero-cta-row">
-            <a href="/docs.html" class="btn btn-primary">Read Documentation</a>
+            <a href="/docs" class="btn btn-primary">Read Documentation</a>
             <a href="https://www.npmjs.com/package/whybase" class="btn" target="_blank" rel="noopener">View on npm</a>
           </div>
 
@@ -186,7 +186,7 @@
             <div data-win-panel="blast">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
                 <span class="mono" style="font-size:13px; color:#ffffff;">src/core/decisions.ts</span>
-                <span class="tag tag-ok mono">Impacted: 13</span>
+                <span class="tag tag-ok mono">10 direct · 15 impacted</span>
               </div>
               <svg viewBox="0 0 520 215" style="width:100%; height:auto; display:block; background:#090a0d; border:1px solid var(--border); border-radius:6px;" role="img" aria-label="Blast radius dependency diagram">
                 <path d="M 130 78 C 165 78, 165 108, 200 108" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-opacity="0.7"/>
@@ -208,8 +208,8 @@
                 <text x="402" y="165" fill="#a7f3d0" font-size="11" font-family="JetBrains Mono, monospace">ui/server.ts</text>
               </svg>
               <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-                <span class="tag tag-warn mono">recordDecision (3 callers)</span>
-                <span class="tag mono">Co-changed: store.ts</span>
+                <span class="tag tag-warn mono">getGuardrailsForPath (8 callers)</span>
+                <span class="tag mono">recordDecision (6 callers)</span>
               </div>
             </div>
 
@@ -277,7 +277,7 @@
           </article>
           <article class="card">
             <h3>Polyglot Dependency Parsing</h3>
-            <p>Resolves intra-repo imports across TypeScript, JavaScript, Python, Go (<code>go.mod</code>), PHP (PSR-4), Rust (<code>crate::</code>), and Java.</p>
+            <p>Symbol-level TypeScript Compiler AST parsing for TS/JS, plus file and module-level dependency resolution for Python, Go (<code>go.mod</code>), PHP (PSR-4), Rust (<code>crate::</code>), and Java.</p>
           </article>
           <article class="card">
             <h3>Visual Knowledge Graph UI</h3>
@@ -341,19 +341,28 @@
             <div class="win-body" style="padding:14px;">
               <pre class="code-block mono" id="mcp-json-output" style="border:none; min-height:290px;">{
   "target": "src/core/decisions.ts",
-  "targetSymbol": "recordDecision",
   "directDependents": [
     "src/cli/index.ts",
+    "src/cli/pr-check.ts",
+    "src/cli/rules-sync.ts",
+    "src/core/store.ts",
+    "src/mcp/resources.ts",
     "src/mcp/tools.ts",
-    "src/ui/server.ts"
+    "src/ui/server.ts",
+    "test/git-decisions.test.ts",
+    "test/phase2.test.ts",
+    "test/phase4-upgrades.test.ts"
   ],
   "symbolCallers": [
-    { "symbol": "recordDecision", "callers": ["src/cli/index.ts", "src/mcp/tools.ts", "src/ui/server.ts"] },
-    { "symbol": "getGuardrailsForPath", "callers": ["src/cli/pr-check.ts", "src/mcp/tools.ts"] }
+    { "symbol": "getGuardrailsForPath", "callersCount": 8 },
+    { "symbol": "recordDecision", "callersCount": 6 }
   ],
-  "affectedRoutes": ["POST /api/decisions"],
-  "relatedTests": ["test/git-decisions.test.ts", "test/phase4-upgrades.test.ts"],
-  "totalImpacted": 7
+  "relatedTests": [
+    "test/git-decisions.test.ts",
+    "test/phase2.test.ts",
+    "test/phase4-upgrades.test.ts"
+  ],
+  "totalImpacted": 15
 }</pre>
             </div>
           </div>
@@ -394,7 +403,7 @@
     <div class="container footer-inner">
       <div>WhyBase v0.1.0 · MIT License · Built by <a href="https://moshiur.pro" target="_blank" rel="noopener" style="color:var(--text);">Moshiur Rahman Deap</a></div>
       <div class="footer-links mono">
-        <a href="/docs.html">Docs</a>
+        <a href="/docs">Docs</a>
         <a href="https://www.npmjs.com/package/whybase" target="_blank" rel="noopener">npm</a>
         <a href="https://github.com/moshiurrahmandeap11/whybase" target="_blank" rel="noopener">GitHub</a>
         <a href="/sitemap.xml">Sitemap</a>

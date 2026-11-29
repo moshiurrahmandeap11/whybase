@@ -1,19 +1,28 @@
 const MCP_EXAMPLES = {
   get_blast_radius: `{
   "target": "src/core/decisions.ts",
-  "targetSymbol": "recordDecision",
   "directDependents": [
     "src/cli/index.ts",
+    "src/cli/pr-check.ts",
+    "src/cli/rules-sync.ts",
+    "src/core/store.ts",
+    "src/mcp/resources.ts",
     "src/mcp/tools.ts",
-    "src/ui/server.ts"
+    "src/ui/server.ts",
+    "test/git-decisions.test.ts",
+    "test/phase2.test.ts",
+    "test/phase4-upgrades.test.ts"
   ],
   "symbolCallers": [
-    { "symbol": "recordDecision", "callers": ["src/cli/index.ts", "src/mcp/tools.ts", "src/ui/server.ts"] },
-    { "symbol": "getGuardrailsForPath", "callers": ["src/cli/pr-check.ts", "src/mcp/tools.ts"] }
+    { "symbol": "getGuardrailsForPath", "callersCount": 8 },
+    { "symbol": "recordDecision", "callersCount": 6 }
   ],
-  "affectedRoutes": ["POST /api/decisions"],
-  "relatedTests": ["test/git-decisions.test.ts", "test/phase4-upgrades.test.ts"],
-  "totalImpacted": 7
+  "relatedTests": [
+    "test/git-decisions.test.ts",
+    "test/phase2.test.ts",
+    "test/phase4-upgrades.test.ts"
+  ],
+  "totalImpacted": 15
 }`,
   why_this_exists: `{
   "path": "src/billing/webhook-lock.ts",

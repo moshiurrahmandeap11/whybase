@@ -84,6 +84,15 @@ export async function loadConfig(repoRoot: string): Promise<WhyBaseConfig> {
       version: parsed.version || DEFAULT_CONFIG.version,
       ignore: Array.isArray(parsed.ignore) ? parsed.ignore : DEFAULT_CONFIG.ignore,
       maxGitCommits: typeof parsed.maxGitCommits === 'number' ? parsed.maxGitCommits : DEFAULT_CONFIG.maxGitCommits,
+      hotspots: parsed.hotspots
+        ? {
+            minScore: typeof parsed.hotspots.minScore === 'number' ? parsed.hotspots.minScore : undefined,
+            bugFixWeight: typeof parsed.hotspots.bugFixWeight === 'number' ? parsed.hotspots.bugFixWeight : undefined,
+            revertWeight: typeof parsed.hotspots.revertWeight === 'number' ? parsed.hotspots.revertWeight : undefined,
+            commitWeight: typeof parsed.hotspots.commitWeight === 'number' ? parsed.hotspots.commitWeight : undefined,
+            bugFixKeywords: Array.isArray(parsed.hotspots.bugFixKeywords) ? parsed.hotspots.bugFixKeywords : undefined,
+          }
+        : undefined,
       ollama: {
         enabled: Boolean(parsed.ollama?.enabled),
         baseUrl: parsed.ollama?.baseUrl || DEFAULT_CONFIG.ollama.baseUrl,
@@ -117,7 +126,7 @@ export async function syncWhyBase(
   };
 
   const [gitOut, astOut, decisions] = await Promise.all([
-    analyzeGitHistory(repoRoot, config.maxGitCommits),
+    analyzeGitHistory(repoRoot, config.maxGitCommits, config.hotspots),
     buildAstGraph(repoRoot, config.ignore, previousGraph?.files),
     loadDecisions(repoRoot),
   ]);

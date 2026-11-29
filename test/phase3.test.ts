@@ -63,7 +63,7 @@ test('startUiServer serves HTML dashboard and JSON APIs including decision creat
 
       const decResp = await fetch(`${handle.url}/api/decisions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-WhyBase-Token': handle.csrfToken },
         body: JSON.stringify({
           title: 'Use pooled DB connections',
           rule: 'Never instantiate raw clients inside request handlers.',
@@ -73,7 +73,10 @@ test('startUiServer serves HTML dashboard and JSON APIs including decision creat
       });
       assert.equal(decResp.status, 201);
 
-      const syncResp = await fetch(`${handle.url}/api/sync`, { method: 'POST' });
+      const syncResp = await fetch(`${handle.url}/api/sync`, {
+        method: 'POST',
+        headers: { 'X-WhyBase-Token': handle.csrfToken },
+      });
       assert.equal(syncResp.status, 200);
 
       const editorsResp = await fetch(`${handle.url}/api/editors`);
@@ -83,14 +86,14 @@ test('startUiServer serves HTML dashboard and JSON APIs including decision creat
 
       const traversalResp = await fetch(`${handle.url}/api/open`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-WhyBase-Token': handle.csrfToken },
         body: JSON.stringify({ path: '../../outside.txt', editor: 'auto' }),
       });
       assert.equal(traversalResp.status, 400);
 
       const missingResp = await fetch(`${handle.url}/api/open`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-WhyBase-Token': handle.csrfToken },
         body: JSON.stringify({ path: 'src/does-not-exist.ts', editor: 'auto' }),
       });
       assert.equal(missingResp.status, 404);

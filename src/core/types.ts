@@ -39,6 +39,8 @@ export interface DecisionRecord {
   paths: string[];
   createdAt: string;
   filePath: string;
+  source?: 'human' | 'ai-mcp';
+  status?: 'human-reviewed' | 'ai-unreviewed';
 }
 
 export interface GuardrailRule {
@@ -49,10 +51,19 @@ export interface GuardrailRule {
   source: 'rules.yaml' | 'decision';
 }
 
+export interface HotspotTuningConfig {
+  minScore?: number;
+  bugFixWeight?: number;
+  revertWeight?: number;
+  commitWeight?: number;
+  bugFixKeywords?: string[];
+}
+
 export interface WhyBaseConfig {
   version: string;
   ignore: string[];
   maxGitCommits: number;
+  hotspots?: HotspotTuningConfig;
   ollama: {
     enabled: boolean;
     baseUrl: string;

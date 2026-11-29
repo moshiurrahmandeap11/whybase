@@ -41,36 +41,64 @@ program
   .option('--local', 'Point MCP config to this local Node CLI build instead of npx', false)
   .option('--ollama', 'Enrich top hotspot summaries using local Ollama during init', false)
   .option('--no-hook', 'Skip installing git post-commit auto-sync hook')
+  .option('--no-global', 'Skip modifying global ~/.continue/config.yaml')
+  .option('--dry-run', 'Preview planned file writes without modifying anything on disk', false)
   .option('--sync-rules', 'Also sync rules to .cursorrules, CLAUDE.md, .continuerules, and AGENTS.md', false)
-  .action(async (opts: { repo: string; all: boolean; local: boolean; ollama: boolean; hook: boolean; syncRules: boolean }) => {
-    printBanner();
-    const repoRoot = path.resolve(opts.repo);
-    const result = await runInit({
-      repoRoot,
-      configureAllIdes: opts.all,
-      useLocalBin: opts.local,
-      useOllama: opts.ollama,
-      installHook: opts.hook,
-      syncRules: opts.syncRules,
-    });
+  .action(
+    async (opts: {
+      repo: string;
+      all: boolean;
+      local: boolean;
+      ollama: boolean;
+      hook: boolean;
+      global: boolean;
+      dryRun: boolean;
+      syncRules: boolean;
+    }) => {
+      printBanner();
+      const repoRoot = path.resolve(opts.repo);
+      const result = await runInit({
+        repoRoot,
+        configureAllIdes: opts.all,
+        useLocalBin: opts.local,
+        useOllama: opts.ollama,
+        installHook: opts.hook,
+        skipGlobal: !opts.global,
+        dryRun: opts.dryRun,
+        syncRules: opts.syncRules,
+      });
 
-    const repoCount = result.graph.reposScanned ?? 0;
-    console.log(
-      pc.green('  [OK] ') +
-        `Indexed ${result.graph.totalFilesIndexed} code files (${result.graph.totalCommitsScanned} commits across ${repoCount} git repo${repoCount === 1 ? '' : 's'})`
-    );
-    console.log(pc.green('  [OK] ') + `Detected ${result.graph.hotspots.length} fragile/hotspot files`);
-    console.log(pc.green('  [OK] ') + `Configured MCP targets: ${result.configuredTargets.join(', ')}`);
-    if (result.hookInstalled) {
-      console.log(pc.green('  [OK] ') + 'Installed non-blocking git post-commit sync hook');
+      if (result.dryRun) {
+        console.log(pc.cyan('  [DRY RUN] Planned actions (no files modified):'));
+        for (const action of result.plannedActions) {
+          console.log(`    - ${action}`);
+        }
+        console.log('');
+        return;
+      }
+
+      const graph = result.graph!;
+      const repoCount = graph.reposScanned ?? 0;
+      console.log(
+        pc.green('  [OK] ') +
+          `Indexed ${graph.totalFilesIndexed} code files (${graph.totalCommitsScanned} commits across ${repoCount} git repo${repoCount === 1 ? '' : 's'})`
+      );
+      console.log(pc.green('  [OK] ') + `Detected ${graph.hotspots.length} fragile/hotspot files`);
+      console.log(pc.green('  [OK] ') + `Configured MCP targets: ${result.configuredTargets.join(', ')}`);
+      if (result.backupPaths.length > 0) {
+        console.log(pc.yellow('  [BK] ') + `Backed up global config -> ${result.backupPaths.join(', ')}`);
+      }
+      if (result.hookInstalled) {
+        console.log(pc.green('  [OK] ') + 'Installed non-blocking git post-commit sync hook');
+      }
+      if (result.syncedRuleFiles.length > 0) {
+        console.log(pc.green('  [OK] ') + `Synced rules: ${result.syncedRuleFiles.join(', ')}`);
+      }
+      console.log('');
+      console.log(pc.dim('  Next: open this project in Cursor, Claude Code, Windsurf, or VS Code Continue.'));
+      console.log('');
     }
-    if (result.syncedRuleFiles.length > 0) {
-      console.log(pc.green('  [OK] ') + `Synced rules: ${result.syncedRuleFiles.join(', ')}`);
-    }
-    console.log('');
-    console.log(pc.dim('  Next: open this project in Cursor, Claude Code, Windsurf, or VS Code Continue.'));
-    console.log('');
-  });
+  );
 
 program
   .command('sync')

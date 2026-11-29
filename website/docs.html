@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Documentation — WhyBase CLI, MCP Tools &amp; Usage Guide</title>
-  <meta name="description" content="Complete usage guide and documentation for WhyBase: quickstart, CLI commands (init, ui, watch, inspect, decide, hook, pr-check, doctor), AI editor prompts, 6 MCP tools, and CI gates." />
+  <title>Documentation — WhyBase CLI, MCP Tools &amp; Architecture</title>
+  <meta name="description" content="Complete usage guide and documentation for WhyBase: quickstart, dry-run init, language analysis depth, hotspot tuning, localhost security, 6 MCP tools, and CI gates." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://whybase.moshiur.pro/docs.html" />
+  <link rel="canonical" href="https://whybase.moshiur.pro/docs" />
   <meta name="theme-color" content="#08090c" />
 
   <meta property="og:type" content="article" />
-  <meta property="og:url" content="https://whybase.moshiur.pro/docs.html" />
-  <meta property="og:title" content="WhyBase Documentation — CLI, MCP Tools &amp; Architecture" />
-  <meta property="og:description" content="Learn how to install WhyBase, configure MCP across Cursor, Claude Code, VS Code, Windsurf, and run blast-radius PR gates in CI." />
+  <meta property="og:url" content="https://whybase.moshiur.pro/docs" />
+  <meta property="og:title" content="WhyBase Documentation — CLI, MCP Tools &amp; Security" />
+  <meta property="og:description" content="Learn how to install WhyBase, inspect language depth, tune hotspot heuristics, secure local workflows, and run blast-radius PR gates in CI." />
   <meta property="og:image" content="https://whybase.moshiur.pro/og-image.png" />
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -25,8 +25,8 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "WhyBase Documentation — CLI, MCP Tools and Usage Reference",
-    "url": "https://whybase.moshiur.pro/docs.html",
+    "headline": "WhyBase Documentation — CLI, MCP Tools and Security Reference",
+    "url": "https://whybase.moshiur.pro/docs",
     "author": {
       "@type": "Person",
       "name": "Moshiur Rahman Deap",
@@ -53,10 +53,9 @@
       <nav class="nav-links" aria-label="Main navigation">
         <a href="/">Overview</a>
         <a href="#quickstart">Quickstart</a>
-        <a href="#ai-editors">AI Editors</a>
+        <a href="#language-depth">Languages</a>
         <a href="#cli">CLI Reference</a>
-        <a href="#mcp">MCP Server</a>
-        <a href="#ci-gate">CI Gate</a>
+        <a href="#security-privacy">Security &amp; Privacy</a>
       </nav>
       <div class="nav-actions">
         <a href="https://github.com/moshiurrahmandeap11/whybase" class="btn btn-sm" target="_blank" rel="noopener">GitHub</a>
@@ -69,60 +68,79 @@
     <aside class="docs-nav" aria-label="Documentation sections">
       <a href="#quickstart">Quickstart</a>
       <a href="#ai-editors">Using in AI Editors</a>
+      <a href="#language-depth">Language Analysis Depth</a>
+      <a href="#hotspot-heuristic">Hotspot Heuristic &amp; Tuning</a>
+      <a href="#security-privacy">Security &amp; Privacy</a>
       <a href="#dashboard">Visual Dashboard (UI)</a>
       <a href="#cli">CLI Commands</a>
       <a href="#mcp">MCP Tools &amp; Resources</a>
-      <a href="#team-sync">Team Workflow (.ai-context)</a>
       <a href="#ci-gate">GitHub Actions PR Gate</a>
     </aside>
 
     <article class="docs-article">
       <span class="tag tag-blue mono" style="margin-bottom:12px;">DOCUMENTATION</span>
-      <h1 class="display">WhyBase Reference &amp; Usage Guide</h1>
+      <h1 class="display">WhyBase Reference &amp; Architecture</h1>
       <p>Requirements: <strong>Node.js 20.0.0+</strong> and <strong>Git</strong>. Everything runs 100% locally with zero cloud API keys.</p>
 
       <h2 id="quickstart">Quickstart</h2>
-      <p>Initialize WhyBase inside any single repository or multi-repo parent workspace without installing globally:</p>
+      <p>Preview what <code>init</code> will configure before modifying any files using <code>--dry-run</code>:</p>
+      <pre class="code-block mono">npx whybase init --all --sync-rules --dry-run</pre>
+
+      <p>Initialize WhyBase inside any single repository or multi-repo workspace:</p>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; background:#0b0c10; border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
         <pre class="mono" style="font-size:13px; color:#dbe2ee; overflow-x:auto;">cd your-project
 npx whybase init --all --sync-rules</pre>
         <button class="copy-btn mono" data-copy="npx whybase init --all --sync-rules">Copy</button>
       </div>
-
-      <p>Or install globally once to use <code>whybase</code> across every project:</p>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; background:#0b0c10; border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
-        <pre class="mono" style="font-size:13px; color:#dbe2ee; overflow-x:auto;">npm install -g whybase
-cd your-project
-whybase init --all --sync-rules
-whybase ui</pre>
-        <button class="copy-btn mono" data-copy="npm install -g whybase">Copy</button>
-      </div>
-
-      <p>Running <code>whybase init</code> indexes Git history (including nested child Git repos), parses AST dependencies, writes <code>.ai-context/</code>, configures MCP targets for detected editors, and installs a non-blocking <code>post-commit</code> Git sync hook. Add <code>--ollama</code> to generate local LLM hotspot summaries via Ollama.</p>
+      <p><strong>Safety guarantees during <code>init</code>:</strong></p>
+      <ul>
+        <li>Existing <code>.cursorrules</code>, <code>CLAUDE.md</code>, <code>.continuerules</code>, and <code>AGENTS.md</code> files are <strong>never overwritten</strong>; WhyBase updates only its own <code>&lt;!-- WHYBASE:START --&gt; ... &lt;!-- WHYBASE:END --&gt;</code> marker block.</li>
+        <li>If <code>~/.continue/config.yaml</code> exists, WhyBase automatically saves a backup to <code>~/.continue/config.yaml.whybase.bak</code> before editing, or pass <code>--no-global</code> to skip modifying global user config.</li>
+      </ul>
 
       <h2 id="ai-editors">Using WhyBase in AI Editors</h2>
-      <p><code>whybase init --all</code> automatically writes MCP configurations for:</p>
-      <ul>
-        <li><strong>Claude Code / Universal:</strong> <code>.mcp.json</code></li>
-        <li><strong>Cursor:</strong> <code>.cursor/mcp.json</code></li>
-        <li><strong>VS Code Copilot:</strong> <code>.vscode/mcp.json</code></li>
-        <li><strong>Windsurf:</strong> <code>.windsurf/mcp.json</code></li>
-        <li><strong>Continue:</strong> <code>~/.continue/config.yaml</code> (updated if present)</li>
-      </ul>
-      <p>Reopen or reload your project window, then ask your AI assistant questions such as:</p>
+      <p><code>whybase init --all</code> automatically registers MCP targets in <code>.mcp.json</code>, <code>.cursor/mcp.json</code>, <code>.vscode/mcp.json</code>, <code>.windsurf/mcp.json</code>, and <code>~/.continue/config.yaml</code>. Reload your editor window and ask:</p>
       <pre class="code-block mono">"Why does this lock exist and what breaks if I edit src/billing/webhook.ts?"
 "Check fragile zones in this repo before refactoring."
 "Record a decision that we must keep LOCK_MS for duplicate Stripe retries."</pre>
 
-      <h2 id="dashboard">Visual Knowledge Graph Dashboard</h2>
-      <p>Launch the local browser dashboard with live file-watcher updates:</p>
-      <pre class="code-block mono">npx whybase ui</pre>
+      <h2 id="language-depth">Language Analysis Depth</h2>
+      <p>WhyBase uses the TypeScript Compiler API for JS/TS and lightweight regex extractors for polyglot repositories:</p>
+      <table class="docs-table">
+        <thead>
+          <tr><th>Language</th><th>Parser</th><th>Dependency Depth</th><th>Blast Radius Depth</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>TypeScript / JavaScript</td><td>TypeScript Compiler API</td><td>Imports, exports, <code>tsconfig.json</code> paths, workspace packages, route hints</td><td><strong>File-level + Symbol-level</strong> callers</td></tr>
+          <tr><td>Python</td><td>Regex AST extractor</td><td>Relative/module imports, <code>from ... import</code> symbols, FastAPI route hints</td><td><strong>File-level + Symbol regex</strong> callers</td></tr>
+          <tr><td>Go / PHP / Rust / Java</td><td>Regex extractor</td><td><code>go.mod</code> modules, PSR-4 <code>composer.json</code>, <code>crate::</code>, Java package imports</td><td><strong>File / Module-level</strong> only (no cross-file symbol graph yet)</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="hotspot-heuristic">Hotspot Heuristic &amp; Tuning</h2>
+      <p>Fragile zone scoring uses a <strong>commit-message keyword heuristic</strong> (<code>fix</code>, <code>bug</code>, <code>hotfix</code>, <code>revert</code>, etc.) weighted by commit recency. Because commit subjects like <code>"fix typo"</code> can add noise, you can tune thresholds and keywords directly in <code>.ai-context/config.yaml</code>:</p>
+      <pre class="code-block mono">hotspots:
+  minScore: 4
+  bugFixWeight: 3
+  revertWeight: 5
+  commitWeight: 0.5
+  bugFixKeywords:
+    - fix
+    - hotfix
+    - regression
+    - race</pre>
+
+      <h2 id="security-privacy">Security &amp; Privacy</h2>
       <ul>
-        <li><strong>Explorer &amp; Blast Radius:</strong> Interactive SVG flow diagram showing imports, target file, expandable direct callers, symbol-level caller filters, co-changed files, and recent commits.</li>
-        <li><strong>Click-to-Open in Running IDE:</strong> Clicking any caller/dependency pill or <em>Open in IDE</em> opens the file in your active window (<code>Antigravity</code>, <code>Cursor</code>, <code>VS Code</code>, <code>VS Code Insiders</code>, or <code>VSCodium</code>) using <code>--reuse-window</code>, verifying that the matching project is already open.</li>
-        <li><strong>Dependency Graph:</strong> Interactive force-directed codebase graph with module filtering, node dragging, zoom/pan, search highlighting, and 2-hop focus mode.</li>
-        <li><strong>Fragile Zones &amp; Guardrails CRUD:</strong> Time-weighted risk distribution chart plus create, edit, delete, and search controls for decisions and rules.</li>
+        <li><strong>Local UI Server Protection:</strong> <code>whybase ui</code> binds only to <code>127.0.0.1</code>, enforces strict <code>Host</code> and <code>Origin</code> allowlists against DNS rebinding, and requires a per-session random CSRF token (<code>X-WhyBase-Token</code>) on all mutating endpoints.</li>
+        <li><strong>Safe IDE Launcher:</strong> <em>Open in IDE</em> resolves absolute paths strictly within the active workspace root, rejects shell metacharacters, and verifies that the exact project folder is already open in your running editor.</li>
+        <li><strong>Prompt Injection Guard for AI Decisions:</strong> Decisions saved by AI tools via <code>record_decision</code> are stamped <code>status: ai-unreviewed</code> and excluded from <code>rules-sync</code> until reviewed and approved by a human in <code>whybase ui</code> or Git.</li>
+        <li><strong>Privacy Warning for <code>.ai-context/summaries.json</code>:</strong> <code>summaries.json</code> stores top hotspot file paths and optional Ollama AI summaries. In private or sensitive repositories, add <code>.ai-context/summaries.json</code> to your <code>.gitignore</code> if you do not want internal file paths or AI notes committed.</li>
       </ul>
+
+      <h2 id="dashboard">Visual Knowledge Graph Dashboard</h2>
+      <pre class="code-block mono">npx whybase ui</pre>
+      <p>Opens <code>http://127.0.0.1:4173</code> with Explorer &amp; expandable Blast Radius SVG, interactive Dependency Graph, Fragile Zones risk distribution, Decisions &amp; Rules CRUD (with <em>Approve</em> controls for AI drafts), live SSE file-watcher sync, and Click-to-Open IDE.</p>
 
       <h2 id="cli">CLI Commands</h2>
       <table class="docs-table">
@@ -130,44 +148,31 @@ whybase ui</pre>
           <tr><th>Command</th><th>Purpose</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mono">whybase init [--all] [--local] [--ollama] [--no-hook] [--sync-rules]</td><td>Initializes <code>.ai-context/</code>, builds Git + AST graph, writes IDE MCP configs, and installs the non-blocking post-commit hook.</td></tr>
-          <tr><td class="mono">whybase ui [--port 4173] [--no-open] [--no-watch]</td><td>Starts local web dashboard at <code>127.0.0.1:4173</code> with live SSE refresh via file watcher.</td></tr>
-          <tr><td class="mono">whybase watch</td><td>Watches source files and keeps <code>.ai-context/.cache/graph.json</code> incrementally updated on save.</td></tr>
-          <tr><td class="mono">whybase sync [--ollama]</td><td>Incrementally re-scans Git history and AST dependencies using cached <code>mtimeMs</code> entries.</td></tr>
-          <tr><td class="mono">whybase inspect &lt;file&gt; [--symbol name]</td><td>Prints Git stats, fragile score, direct callers, symbol callers, and matching guardrails in terminal.</td></tr>
-          <tr><td class="mono">whybase decide "&lt;title&gt;" --rule "..." --context "..." [--paths "..."]</td><td>Creates a numbered ADR Markdown file under <code>.ai-context/decisions/</code>.</td></tr>
-          <tr><td class="mono">whybase rules-sync [--targets cursor,claude,continue,agents]</td><td>Mirrors <code>rules.yaml</code> and ADRs into <code>.cursorrules</code>, <code>CLAUDE.md</code>, <code>.continuerules</code>, and <code>AGENTS.md</code>.</td></tr>
-          <tr><td class="mono">whybase hook &lt;install|remove&gt; [--local]</td><td>Installs or removes the non-blocking Git <code>post-commit</code> auto-sync hook across root or nested repos.</td></tr>
-          <tr><td class="mono">whybase pr-check [--base main] [--markdown] [--fail-on-score N] [--max-impact N]</td><td>Evaluates changed files in a branch or PR for blast radius and fragile zone CI gates.</td></tr>
-          <tr><td class="mono">whybase serve [-r path]</td><td>Starts the WhyBase MCP server over <code>stdio</code> (invoked automatically by AI editors).</td></tr>
-          <tr><td class="mono">whybase doctor [-r path]</td><td>Verifies <code>.ai-context/</code>, graph cache, IDE MCP configs, rules files, Git hooks, and Ollama status.</td></tr>
+          <tr><td class="mono">whybase init [--all] [--local] [--ollama] [--no-hook] [--no-global] [--dry-run] [--sync-rules]</td><td>Initializes <code>.ai-context/</code>, builds Git + AST graph, registers MCP targets, and installs the post-commit hook.</td></tr>
+          <tr><td class="mono">whybase ui [--port 4173] [--no-open] [--no-watch]</td><td>Starts the authenticated localhost dashboard with live SSE sync.</td></tr>
+          <tr><td class="mono">whybase watch</td><td>Watches source files and keeps <code>.ai-context/.cache/graph.json</code> updated live.</td></tr>
+          <tr><td class="mono">whybase sync [--ollama]</td><td>Incrementally re-scans Git history and AST dependencies via <code>mtimeMs</code> cache.</td></tr>
+          <tr><td class="mono">whybase inspect &lt;file&gt; [--symbol name]</td><td>Prints Git stats, fragile score, direct callers, symbol callers, and guardrails.</td></tr>
+          <tr><td class="mono">whybase decide "&lt;title&gt;" --rule "..." --context "..." [--paths "..."]</td><td>Records a human-reviewed ADR Markdown file in <code>.ai-context/decisions/</code>.</td></tr>
+          <tr><td class="mono">whybase rules-sync [--targets cursor,claude,continue,agents]</td><td>Mirrors <code>rules.yaml</code> and reviewed ADRs into editor rule marker blocks.</td></tr>
+          <tr><td class="mono">whybase hook &lt;install|remove&gt; [--local]</td><td>Installs or removes the non-blocking Git <code>post-commit</code> auto-sync hook.</td></tr>
+          <tr><td class="mono">whybase pr-check [--base main] [--markdown] [--fail-on-score N] [--max-impact N]</td><td>Evaluates changed files for blast radius and fragile zone CI gates.</td></tr>
+          <tr><td class="mono">whybase serve [-r path]</td><td>Starts the MCP server over <code>stdio</code>.</td></tr>
+          <tr><td class="mono">whybase doctor [-r path]</td><td>Verifies <code>.ai-context/</code>, graph cache, MCP configs, rules, Git hooks, and Ollama.</td></tr>
         </tbody>
       </table>
 
       <h2 id="mcp">MCP Tools &amp; Resources</h2>
-      <p>Exposed over <code>@modelcontextprotocol/sdk</code> (<code>stdio</code>):</p>
       <ul>
         <li><code>get_architecture_map({ focus?, limit? })</code> — Module directories, exports, dependencies, and detected HTTP routes.</li>
-        <li><code>why_this_exists({ path, symbol? })</code> — Git commits, bug-fix history, symbol history, symbol callers, AI summaries, co-changed files, and ADRs.</li>
+        <li><code>why_this_exists({ path, symbol? })</code> — Git commits, bug fixes, symbol history, callers, AI notes, co-changed files, and ADRs.</li>
         <li><code>get_blast_radius({ path, symbol?, maxDepth? })</code> — Direct, symbol-level, and transitive dependents plus impacted tests and routes.</li>
-        <li><code>get_fragile_zones({ limit? })</code> — Time-weighted bug-fix and revert hotspots with AI summaries and co-changed peers.</li>
+        <li><code>get_fragile_zones({ limit? })</code> — Time-weighted bug-fix and revert hotspots with AI notes and co-changed peers.</li>
         <li><code>get_guardrails({ path?, query? })</code> — Glob-scoped rules and decisions with optional keyword search.</li>
-        <li><code>record_decision({ title, context, rule, paths? })</code> — Saves permanent architectural decisions mid-chat into <code>.ai-context/decisions/</code>.</li>
+        <li><code>record_decision({ title, context, rule, paths? })</code> — Saves an AI-drafted ADR marked <code>ai-unreviewed</code> in <code>.ai-context/decisions/</code>.</li>
       </ul>
-      <p>Exposed MCP Resources: <code>whybase://overview</code>, <code>whybase://guardrails</code>, and <code>whybase://hotspots</code>.</p>
-
-      <h2 id="team-sync">Team Workflow &amp; <code>.ai-context/</code> Layout</h2>
-      <p>Commit shared team rules and decisions to Git so every teammate gets context immediately on clone; <code>.ai-context/.cache/</code> is git-ignored automatically.</p>
-      <pre class="code-block mono">your-repo/
-└── .ai-context/
-    ├── config.yaml        # Ignore paths, maxGitCommits, Ollama settings (commit)
-    ├── rules.yaml         # Global and glob-scoped guardrails (commit)
-    ├── decisions/         # Numbered Markdown ADRs (commit)
-    ├── summaries.json     # Compact hotspot &amp; project snapshot (commit)
-    └── .cache/            # Local graph.json cache (git-ignored automatically)</pre>
 
       <h2 id="ci-gate">GitHub Actions PR Gate</h2>
-      <p>Run <code>whybase pr-check</code> in CI to generate a Markdown blast-radius summary and optionally block high-risk PRs:</p>
       <pre class="code-block mono">- name: WhyBase PR Check
   run: npx whybase pr-check --base origin/${{ github.base_ref }} --markdown --fail-on-score 12 --max-impact 25 >> "$GITHUB_STEP_SUMMARY"</pre>
     </article>

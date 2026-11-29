@@ -157,6 +157,8 @@ export async function loadDecisions(repoRoot: string): Promise<DecisionRecord[]>
           rule?: string;
           paths?: string[];
           createdAt?: string;
+          source?: 'human' | 'ai-mcp';
+          status?: 'human-reviewed' | 'ai-unreviewed';
         };
         records.push({
           id: meta.id || entry.name.replace(/\.md$/, ''),
@@ -166,6 +168,8 @@ export async function loadDecisions(repoRoot: string): Promise<DecisionRecord[]>
           paths: Array.isArray(meta.paths) ? meta.paths : [],
           createdAt: meta.createdAt || '',
           filePath: relPath,
+          source: meta.source || 'human',
+          status: meta.status || (meta.source === 'ai-mcp' ? 'ai-unreviewed' : 'human-reviewed'),
         });
       } else {
         records.push({
@@ -191,6 +195,8 @@ async function writeDecisionFile(absPath: string, record: DecisionRecord): Promi
     title: record.title,
     rule: record.rule,
     paths: record.paths,
+    source: record.source || 'human',
+    status: record.status || 'human-reviewed',
     createdAt: record.createdAt,
   }).trimEnd();
   const body = `---\n${frontmatter}\n---\n\n${record.context.trim()}\n`;
@@ -199,7 +205,14 @@ async function writeDecisionFile(absPath: string, record: DecisionRecord): Promi
 
 export async function recordDecision(
   repoRoot: string,
-  input: { title: string; context: string; rule: string; paths?: string[] }
+  input: {
+    title: string;
+    context: string;
+    rule: string;
+    paths?: string[];
+    source?: 'human' | 'ai-mcp';
+    status?: 'human-reviewed' | 'ai-unreviewed';
+  }
 ): Promise<DecisionRecord> {
   const dir = path.join(repoRoot, CONTEXT_DIR, DECISIONS_DIR);
   await fs.mkdir(dir, { recursive: true });
@@ -215,6 +228,8 @@ export async function recordDecision(
   const absPath = path.join(dir, fileName);
   const createdAt = new Date().toISOString();
   const paths = (input.paths || []).map(toPosixPath).filter(Boolean);
+  const source = input.source || 'human';
+  const status = input.status || (source === 'ai-mcp' ? 'ai-unreviewed' : 'human-reviewed');
 
   const record: DecisionRecord = {
     id,
@@ -222,6 +237,8 @@ export async function recordDecision(
     context: input.context.trim(),
     rule: input.rule,
     paths,
+    source,
+    status,
     createdAt,
     filePath: toPosixPath(path.relative(repoRoot, absPath)),
   };
@@ -232,7 +249,13 @@ export async function recordDecision(
 export async function updateDecision(
   repoRoot: string,
   id: string,
-  patch: { title?: string; rule?: string; context?: string; paths?: string[] }
+  patch: {
+    title?: string;
+    rule?: string;
+    context?: string;
+    paths?: string[];
+    status?: 'human-reviewed' | 'ai-unreviewed';
+  }
 ): Promise<DecisionRecord | null> {
   const decisions = await loadDecisions(repoRoot);
   const existing = decisions.find((d) => d.id === id);
@@ -244,6 +267,7 @@ export async function updateDecision(
     rule: patch.rule !== undefined ? patch.rule.trim() : existing.rule,
     context: patch.context !== undefined ? patch.context.trim() : existing.context,
     paths: patch.paths !== undefined ? patch.paths.map(toPosixPath).filter(Boolean) : existing.paths,
+    status: patch.status !== undefined ? patch.status : existing.status,
   };
   await writeDecisionFile(path.join(repoRoot, existing.filePath), updated);
   return updated;

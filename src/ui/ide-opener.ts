@@ -101,14 +101,19 @@ export function isWorkspaceMatch(repoRoot: string, openedFoldersOrUris: string[]
   return false;
 }
 
-async function isCommandOnPath(cmd: string): Promise<boolean> {
-  const checker = process.platform === 'win32' ? 'where' : 'which';
+async function findCommandPath(cmd: string): Promise<string | null> {
+  const checker = process.platform === 'win32' ? 'where.exe' : 'which';
   try {
-    await execFileAsync(checker, [cmd], { windowsHide: true });
-    return true;
+    const { stdout } = await execFileAsync(checker, [cmd], { windowsHide: true });
+    const first = stdout.split(/\r?\n/).map((l) => l.trim()).find(Boolean);
+    return first || null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+async function isCommandOnPath(cmd: string): Promise<boolean> {
+  return Boolean(await findCommandPath(cmd));
 }
 
 async function getWindowsProcessInfo(): Promise<Array<{ name: string; title: string }>> {
@@ -236,6 +241,8 @@ export async function detectEditorsStatus(repoRoot: string): Promise<EditorStatu
   return statuses;
 }
 
+const UNSAFE_SHELL_CHARS_RE = /[&|<>^%!\r\n\0"]/;
+
 export async function openFileInRunningEditor(
   repoRoot: string,
   relFilePath: string,
@@ -245,7 +252,7 @@ export async function openFileInRunningEditor(
   const absFile = path.resolve(resolvedRoot, relFilePath);
   const relCheck = path.relative(resolvedRoot, absFile);
 
-  if (!relFilePath || relCheck.startsWith('..') || path.isAbsolute(relCheck)) {
+  if (!relFilePath || relCheck.startsWith('..') || path.isAbsolute(relCheck) || UNSAFE_SHELL_CHARS_RE.test(absFile)) {
     return { ok: false, statusCode: 400, message: 'Invalid file path outside workspace.' };
   }
 
@@ -302,10 +309,15 @@ export async function openFileInRunningEditor(
 
   const def = EDITORS.find((e) => e.id === target!.id)!;
   try {
+    const resolvedCmd = await findCommandPath(def.cmd);
     if (process.platform === 'win32') {
-      await execFileAsync('cmd', ['/c', def.cmd, '-r', absFile], { windowsHide: true });
+      if (resolvedCmd && resolvedCmd.toLowerCase().endsWith('.exe')) {
+        await execFileAsync(resolvedCmd, ['-r', absFile], { windowsHide: true });
+      } else {
+        await execFileAsync('cmd.exe', ['/d', '/c', resolvedCmd || def.cmd, '-r', absFile], { windowsHide: true });
+      }
     } else {
-      await execFileAsync(def.cmd, ['-r', absFile]);
+      await execFileAsync(resolvedCmd || def.cmd, ['-r', absFile]);
     }
     return {
       ok: true,

@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { CONTEXT_DIR } from '../core/decisions.js';
 import { installPostCommitHook } from '../core/git-hook.js';
 import { syncWhyBase } from '../core/store.js';
 import type { WhyBaseGraph } from '../core/types.js';
@@ -15,13 +16,18 @@ export interface InitOptions {
   useOllama?: boolean;
   installHook?: boolean;
   syncRules?: boolean;
+  skipGlobal?: boolean;
+  dryRun?: boolean;
 }
 
 export interface InitResult {
-  graph: WhyBaseGraph;
+  dryRun: boolean;
+  graph?: WhyBaseGraph;
   configuredTargets: string[];
   hookInstalled: boolean;
   syncedRuleFiles: string[];
+  backupPaths: string[];
+  plannedActions: string[];
 }
 
 function getMcpCommandSpec(repoRoot: string, useLocalBin: boolean): { command: string; args: string[] } {
@@ -76,14 +82,17 @@ async function mergeJsonMcpFile(
 
 async function registerContinueYaml(
   spec: { command: string; args: string[] }
-): Promise<boolean> {
+): Promise<{ updated: boolean; backupPath?: string }> {
   const continueConfigPath = path.join(os.homedir(), '.continue', 'config.yaml');
   if (!(await pathExists(continueConfigPath))) {
-    return false;
+    return { updated: false };
   }
 
   try {
     const raw = await fs.readFile(continueConfigPath, 'utf-8');
+    const backupPath = `${continueConfigPath}.whybase.bak`;
+    await fs.writeFile(backupPath, raw, 'utf-8');
+
     const parsed = (YAML.parse(raw) || {}) as Record<string, unknown>;
     const servers = Array.isArray(parsed.mcpServers)
       ? (parsed.mcpServers as Array<Record<string, unknown>>)
@@ -98,16 +107,55 @@ async function registerContinueYaml(
     parsed.mcpServers = filtered;
 
     await fs.writeFile(continueConfigPath, YAML.stringify(parsed), 'utf-8');
-    return true;
+    return { updated: true, backupPath };
   } catch {
-    return false;
+    return { updated: false };
   }
 }
 
 export async function runInit(options: InitOptions): Promise<InitResult> {
   const repoRoot = path.resolve(options.repoRoot);
-  const graph = await syncWhyBase(repoRoot, { useOllama: options.useOllama });
   const spec = getMcpCommandSpec(repoRoot, Boolean(options.useLocalBin));
+  const plannedActions: string[] = [];
+  const backupPaths: string[] = [];
+
+  const cursorDir = path.join(repoRoot, '.cursor');
+  const vscodeDir = path.join(repoRoot, '.vscode');
+  const windsurfDir = path.join(repoRoot, '.windsurf');
+  const continueCfg = path.join(os.homedir(), '.continue', 'config.yaml');
+
+  const willCursor = Boolean(options.configureAllIdes || (await pathExists(cursorDir)));
+  const willVscode = Boolean(options.configureAllIdes || (await pathExists(vscodeDir)));
+  const willWindsurf = Boolean(options.configureAllIdes || (await pathExists(windsurfDir)));
+  const willContinue = !options.skipGlobal && (await pathExists(continueCfg));
+
+  if (options.dryRun) {
+    plannedActions.push(`Create/update ${CONTEXT_DIR}/ (config.yaml, rules.yaml, decisions/, .cache/graph.json)`);
+    plannedActions.push('Write/merge .mcp.json');
+    if (willCursor) plannedActions.push('Write/merge .cursor/mcp.json');
+    if (willVscode) plannedActions.push('Write/merge .vscode/mcp.json');
+    if (willWindsurf) plannedActions.push('Write/merge .windsurf/mcp.json');
+    if (willContinue) plannedActions.push(`Backup ~/.continue/config.yaml -> ~/.continue/config.yaml.whybase.bak and register MCP server`);
+    if (options.installHook !== false) plannedActions.push('Install non-blocking git post-commit hook');
+    if (options.syncRules) plannedActions.push('Update WhyBase marker blocks in .cursorrules, CLAUDE.md, .continuerules, AGENTS.md');
+
+    const targets = ['.mcp.json'];
+    if (willCursor) targets.push('.cursor/mcp.json');
+    if (willVscode) targets.push('.vscode/mcp.json');
+    if (willWindsurf) targets.push('.windsurf/mcp.json');
+    if (willContinue) targets.push('~/.continue/config.yaml');
+
+    return {
+      dryRun: true,
+      configuredTargets: targets,
+      hookInstalled: false,
+      syncedRuleFiles: [],
+      backupPaths,
+      plannedActions,
+    };
+  }
+
+  const graph = await syncWhyBase(repoRoot, { useOllama: options.useOllama });
   const configuredTargets: string[] = [];
 
   // Always write standard workspace .mcp.json (Claude Code & universal)
@@ -115,16 +163,12 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
   await mergeJsonMcpFile(rootMcpPath, 'mcpServers', 'whybase', spec);
   configuredTargets.push('.mcp.json');
 
-  // Cursor (.cursor/mcp.json)
-  const cursorDir = path.join(repoRoot, '.cursor');
-  if (options.configureAllIdes || (await pathExists(cursorDir))) {
+  if (willCursor) {
     await mergeJsonMcpFile(path.join(cursorDir, 'mcp.json'), 'mcpServers', 'whybase', spec);
     configuredTargets.push('.cursor/mcp.json');
   }
 
-  // VS Code Copilot MCP (.vscode/mcp.json)
-  const vscodeDir = path.join(repoRoot, '.vscode');
-  if (options.configureAllIdes || (await pathExists(vscodeDir))) {
+  if (willVscode) {
     await mergeJsonMcpFile(path.join(vscodeDir, 'mcp.json'), 'servers', 'whybase', {
       type: 'stdio',
       ...spec,
@@ -132,16 +176,17 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     configuredTargets.push('.vscode/mcp.json');
   }
 
-  // Windsurf (.windsurf/mcp.json)
-  const windsurfDir = path.join(repoRoot, '.windsurf');
-  if (options.configureAllIdes || (await pathExists(windsurfDir))) {
+  if (willWindsurf) {
     await mergeJsonMcpFile(path.join(windsurfDir, 'mcp.json'), 'mcpServers', 'whybase', spec);
     configuredTargets.push('.windsurf/mcp.json');
   }
 
-  // Continue global config (~/.continue/config.yaml)
-  if (await registerContinueYaml(spec)) {
-    configuredTargets.push('~/.continue/config.yaml');
+  if (willContinue) {
+    const contRes = await registerContinueYaml(spec);
+    if (contRes.updated) {
+      configuredTargets.push('~/.continue/config.yaml');
+      if (contRes.backupPath) backupPaths.push(contRes.backupPath);
+    }
   }
 
   let hookInstalled = false;
@@ -157,5 +202,13 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
     syncedRuleFiles = await syncRulesToEditors(repoRoot);
   }
 
-  return { graph, configuredTargets, hookInstalled, syncedRuleFiles };
+  return {
+    dryRun: false,
+    graph,
+    configuredTargets,
+    hookInstalled,
+    syncedRuleFiles,
+    backupPaths,
+    plannedActions,
+  };
 }

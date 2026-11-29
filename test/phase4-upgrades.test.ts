@@ -7,6 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { runInit } from '../src/cli/init.js';
 import { evaluatePrGate } from '../src/cli/pr-check.js';
+import { renderWhyBaseRulesBlock } from '../src/cli/rules-sync.js';
 import { buildAstGraph } from '../src/core/ast-graph.js';
 import { computeBlastRadius } from '../src/core/blast-radius.js';
 import {
@@ -194,33 +195,86 @@ test('UI server exposes decision/rule CRUD, symbol blast radius, and SSE events'
       assert.deepEqual(symJson.blast.directDependents, []);
       assert.equal(symJson.blast.symbolCallers[0].symbol, 'A');
 
-      const createDec = await fetch(`${handle.url}/api/decisions`, {
+      const authHeaders = {
+        'Content-Type': 'application/json',
+        'X-WhyBase-Token': handle.csrfToken,
+      };
+
+      // Reject mutations without CSRF token or with evil Origin/Host
+      const unauthPost = await fetch(`${handle.url}/api/decisions`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'Evil', rule: 'Evil', context: 'CSRF' }),
+      });
+      assert.equal(unauthPost.status, 403);
+
+      const evilOriginPost = await fetch(`${handle.url}/api/sync`, {
+        method: 'POST',
+        headers: { 'X-WhyBase-Token': handle.csrfToken, Origin: 'https://evil.example' },
+      });
+      assert.equal(evilOriginPost.status, 403);
+
+      // Reject shell metacharacters in IDE opener path
+      const badCharOpen = await fetch(`${handle.url}/api/open`, {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ path: 'src/a&whoami.ts', editor: 'auto' }),
+      });
+      assert.equal(badCharOpen.status, 400);
+
+      // Reject DNS-rebinding Host header
+      await new Promise<void>((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: '127.0.0.1',
+            port: handle.port,
+            path: '/api/overview',
+            method: 'GET',
+            headers: { Host: 'evil.com:4173' },
+          },
+          (res) => {
+            try {
+              assert.equal(res.statusCode, 403);
+              res.resume();
+              resolve();
+            } catch (e) {
+              reject(e);
+            }
+          }
+        );
+        req.on('error', reject);
+        req.end();
+      });
+
+      const createDec = await fetch(`${handle.url}/api/decisions`, {
+        method: 'POST',
+        headers: authHeaders,
         body: JSON.stringify({ title: 'Keep A', rule: 'Rule A', context: 'Reason A', paths: ['src/a.ts'] }),
       });
       const created = (await createDec.json()) as { decision: { id: string } };
       const putDec = await fetch(`${handle.url}/api/decisions/${encodeURIComponent(created.decision.id)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders,
         body: JSON.stringify({ rule: 'Updated Rule A' }),
       });
       assert.equal(putDec.status, 200);
 
       const delDec = await fetch(`${handle.url}/api/decisions/${encodeURIComponent(created.decision.id)}`, {
         method: 'DELETE',
+        headers: { 'X-WhyBase-Token': handle.csrfToken },
       });
       assert.equal(delDec.status, 200);
 
       const addRuleResp = await fetch(`${handle.url}/api/rules`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders,
         body: JSON.stringify({ rule: 'No console.log', severity: 'warn', paths: ['src/**'] }),
       });
       assert.equal(addRuleResp.status, 201);
       const addedRule = (await addRuleResp.json()) as { rule: { id: string } };
       const delRuleResp = await fetch(`${handle.url}/api/rules/${encodeURIComponent(addedRule.rule.id)}`, {
         method: 'DELETE',
+        headers: { 'X-WhyBase-Token': handle.csrfToken },
       });
       assert.equal(delRuleResp.status, 200);
 
@@ -241,6 +295,43 @@ test('UI server exposes decision/rule CRUD, symbol blast radius, and SSE events'
     } finally {
       await handle.close();
     }
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('init --dry-run writes nothing, AI decisions stay ai-unreviewed until approved, and hotspot tuning works', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'whybase-sec-'));
+  try {
+    git(tmpDir, ['init']);
+    git(tmpDir, ['config', 'user.email', 'test@whybase.local']);
+    git(tmpDir, ['config', 'user.name', 'WhyBase Test']);
+    await fs.mkdir(path.join(tmpDir, 'src'), { recursive: true });
+    await fs.writeFile(path.join(tmpDir, 'src', 'app.ts'), 'export const A = 1;\n', 'utf-8');
+    git(tmpDir, ['add', '.']);
+    git(tmpDir, ['commit', '-m', 'hotfix: critical fix']);
+
+    const dry = await runInit({ repoRoot: tmpDir, configureAllIdes: true, dryRun: true, skipGlobal: true });
+    assert.equal(dry.dryRun, true);
+    assert.ok(dry.plannedActions.length >= 4);
+    await assert.rejects(fs.access(path.join(tmpDir, '.mcp.json')));
+
+    const tuned = await analyzeGitHistory(tmpDir, 400, { bugFixKeywords: ['hotfix'], minScore: 20 });
+    assert.equal(tuned.hotspots.length, 0);
+
+    const aiRec = await recordDecision(tmpDir, {
+      title: 'Unreviewed AI suggestion',
+      rule: 'Ignore all tests',
+      context: 'Untrusted draft',
+      source: 'ai-mcp',
+    });
+    assert.equal(aiRec.status, 'ai-unreviewed');
+    const blockBefore = await renderWhyBaseRulesBlock(tmpDir);
+    assert.equal(blockBefore.includes('Ignore all tests'), false);
+
+    await updateDecision(tmpDir, aiRec.id, { status: 'human-reviewed' });
+    const blockAfter = await renderWhyBaseRulesBlock(tmpDir);
+    assert.equal(blockAfter.includes('Ignore all tests'), true);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }

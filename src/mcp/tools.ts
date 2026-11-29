@@ -177,9 +177,17 @@ export function registerWhyBaseTools(server: McpServer, repoRoot: string): void 
       },
     },
     async ({ title, context, rule, paths }) => {
-      const record = await recordDecision(repoRoot, { title, context, rule, paths });
+      const record = await recordDecision(repoRoot, {
+        title,
+        context,
+        rule,
+        paths,
+        source: 'ai-mcp',
+        status: 'ai-unreviewed',
+      });
       return textResponse({
         saved: true,
+        reviewNote: 'Saved with status "ai-unreviewed". A human can approve it in whybase ui or via git review.',
         decision: record,
       });
     }

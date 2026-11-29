@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import http from 'node:http';
 import path from 'node:path';
 import { URL } from 'node:url';
@@ -17,15 +18,17 @@ import { detectEditorsStatus, openFileInRunningEditor, type EditorId } from './i
 export interface UiServerHandle {
   url: string;
   port: number;
+  csrfToken: string;
   close: () => Promise<void>;
 }
 
-function renderDashboardHtml(): string {
+function renderDashboardHtml(csrfToken: string): string {
   return `<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="whybase-token" content="${csrfToken}" />
   <title>WhyBase — Codebase Architecture &amp; Dependency Explorer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -550,6 +553,18 @@ function renderDashboardHtml(): string {
   <div id="toast" class="toast"></div>
 
   <script>
+    const WHYBASE_TOKEN = document.querySelector('meta[name="whybase-token"]')?.getAttribute('content') || '';
+
+    async function apiMutate(url, method, body) {
+      const headers = { 'X-WhyBase-Token': WHYBASE_TOKEN };
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      return fetch(url, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined
+      });
+    }
+
     let overview = null;
     let graphData = null;
     let activeFile = null;
@@ -628,11 +643,7 @@ function renderDashboardHtml(): string {
       if (!filePath) return;
       const editor = document.getElementById('ide-select')?.value || 'auto';
       try {
-        const resp = await fetch('/api/open', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: filePath, editor })
-        });
+        const resp = await apiMutate('/api/open', 'POST', { path: filePath, editor });
         const data = await resp.json();
         if (resp.ok && data.ok) {
           showToast(data.message, 'ok');
@@ -1352,11 +1363,16 @@ function renderDashboardHtml(): string {
         '</div>'
       ).join('');
 
-      const decHtml = decisions.map(d =>
-        '<div class="subcard">' +
+      const decHtml = decisions.map(d => {
+        const isUnreviewed = d.status === 'ai-unreviewed';
+        const statusBadge = isUnreviewed
+          ? '<span class="pill pill-warn mono">AI Draft (Unreviewed)</span>'
+          : '<span class="pill pill-ok mono">Reviewed</span>';
+        return '<div class="subcard">' +
           '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">' +
-            '<div style="font-weight:600; color:#ffffff;">' + esc(d.title) + '</div>' +
+            '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-weight:600; color:#ffffff;">' + esc(d.title) + '</span>' + statusBadge + '</div>' +
             '<div style="display:flex; gap:6px; flex-shrink:0;">' +
+              (isUnreviewed ? '<button class="btn btn-sm btn-action" data-approve-dec="' + esc(d.id) + '">Approve</button>' : '') +
               '<button class="btn btn-sm" data-edit-dec="' + esc(d.id) + '">Edit</button>' +
               '<button class="btn btn-sm btn-danger" data-delete-dec="' + esc(d.id) + '">Delete</button>' +
             '</div>' +
@@ -1364,8 +1380,8 @@ function renderDashboardHtml(): string {
           (d.paths?.length ? '<div style="margin-top:4px;"><span class="pill mono">' + esc(d.paths.join(', ')) + '</span></div>' : '') +
           '<div class="muted" style="font-size:12px; margin-top:5px;">Rule: ' + esc(d.rule) + '</div>' +
           '<div class="dim" style="font-size:11.5px; margin-top:3px;">' + esc(d.context) + '</div>' +
-        '</div>'
-      ).join('');
+        '</div>';
+      }).join('');
 
       el.innerHTML = (rulesHtml + decHtml) || '<div class="subcard dim">No matching rules or decisions found.</div>';
     }
@@ -1403,19 +1419,11 @@ function renderDashboardHtml(): string {
       const paths = document.getElementById('dec-paths').value.split(',').map(s => s.trim()).filter(Boolean);
 
       if (editId) {
-        await fetch('/api/decisions/' + encodeURIComponent(editId), {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, rule, context, paths })
-        });
+        await apiMutate('/api/decisions/' + encodeURIComponent(editId), 'PUT', { title, rule, context, paths });
         cancelEditDecision();
         showToast('Decision updated', 'ok');
       } else {
-        await fetch('/api/decisions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, rule, context, paths })
-        });
+        await apiMutate('/api/decisions', 'POST', { title, rule, context, paths });
         e.target.reset();
         showToast('Architectural decision saved', 'ok');
       }
@@ -1427,11 +1435,7 @@ function renderDashboardHtml(): string {
       const severity = document.getElementById('rule-sev').value;
       const paths = document.getElementById('rule-paths').value.split(',').map(s => s.trim()).filter(Boolean);
       const rule = document.getElementById('rule-text').value;
-      await fetch('/api/rules', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ severity, paths, rule })
-      });
+      await apiMutate('/api/rules', 'POST', { severity, paths, rule });
       e.target.reset();
       showToast('Guardrail rule added', 'ok');
       await loadOverview();
@@ -1445,7 +1449,7 @@ function renderDashboardHtml(): string {
         icon.style.transition = 'transform 600ms linear';
         icon.style.transform = 'rotate(360deg)';
       }
-      await fetch('/api/sync', { method: 'POST' });
+      await apiMutate('/api/sync', 'POST');
       graphData = null;
       await loadOverview();
       if (!document.getElementById('tab-graph').classList.contains('hidden')) {
@@ -1477,6 +1481,15 @@ function renderDashboardHtml(): string {
         selectFile(activeFile, sym || null);
         return;
       }
+      const approveDec = e.target.closest('[data-approve-dec]');
+      if (approveDec) {
+        e.stopPropagation();
+        const id = approveDec.getAttribute('data-approve-dec');
+        await apiMutate('/api/decisions/' + encodeURIComponent(id), 'PUT', { status: 'human-reviewed' });
+        showToast('Decision approved', 'ok');
+        await loadOverview();
+        return;
+      }
       const editDec = e.target.closest('[data-edit-dec]');
       if (editDec) {
         e.stopPropagation();
@@ -1487,7 +1500,7 @@ function renderDashboardHtml(): string {
       if (delDec) {
         e.stopPropagation();
         const id = delDec.getAttribute('data-delete-dec');
-        await fetch('/api/decisions/' + encodeURIComponent(id), { method: 'DELETE' });
+        await apiMutate('/api/decisions/' + encodeURIComponent(id), 'DELETE');
         showToast('Decision deleted', 'ok');
         await loadOverview();
         return;
@@ -1496,7 +1509,7 @@ function renderDashboardHtml(): string {
       if (delRule) {
         e.stopPropagation();
         const id = delRule.getAttribute('data-delete-rule');
-        await fetch('/api/rules/' + encodeURIComponent(id), { method: 'DELETE' });
+        await apiMutate('/api/rules/' + encodeURIComponent(id), 'DELETE');
         showToast('Guardrail rule deleted', 'ok');
         await loadOverview();
         return;
@@ -1660,6 +1673,16 @@ function listenWithFallback(
   })();
 }
 
+function isAllowedHostHeader(host: string | undefined): boolean {
+  if (!host) return false;
+  return /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host.trim());
+}
+
+function isAllowedOriginHeader(origin: string | undefined): boolean {
+  if (!origin) return true;
+  return /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(origin.trim());
+}
+
 export async function startUiServer(
   repoRoot: string,
   port = 4173,
@@ -1667,7 +1690,8 @@ export async function startUiServer(
 ): Promise<UiServerHandle> {
   const resolvedRoot = path.resolve(repoRoot);
   await getOrSyncGraph(resolvedRoot);
-  const html = renderDashboardHtml();
+  const csrfToken = crypto.randomBytes(24).toString('hex');
+  const html = renderDashboardHtml(csrfToken);
   const sseClients = new Set<http.ServerResponse>();
 
   const broadcastUpdate = (reason: string): void => {
@@ -1686,7 +1710,26 @@ export async function startUiServer(
     : null;
 
   const server = http.createServer(async (req, res) => {
+    // Prevent DNS rebinding via strict localhost Host check
+    if (!isAllowedHostHeader(req.headers.host)) {
+      sendJson(res, 403, { error: 'Forbidden host header' });
+      return;
+    }
+
     const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
+    const isMutation = req.method === 'POST' || req.method === 'PUT' || req.method === 'DELETE';
+    if (isMutation) {
+      const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined;
+      if (!isAllowedOriginHeader(origin)) {
+        sendJson(res, 403, { error: 'Forbidden cross-origin request' });
+        return;
+      }
+      const reqToken = req.headers['x-whybase-token'];
+      if (reqToken !== csrfToken) {
+        sendJson(res, 403, { error: 'Missing or invalid X-WhyBase-Token' });
+        return;
+      }
+    }
 
     try {
       if (req.method === 'GET' && reqUrl.pathname === '/') {
@@ -1827,7 +1870,14 @@ export async function startUiServer(
           sendJson(res, 400, { error: 'title, rule, and context are required' });
           return;
         }
-        const saved = await recordDecision(resolvedRoot, { title, rule, context, paths });
+        const saved = await recordDecision(resolvedRoot, {
+          title,
+          rule,
+          context,
+          paths,
+          source: 'human',
+          status: 'human-reviewed',
+        });
         broadcastUpdate('decision-created');
         sendJson(res, 201, { saved: true, decision: saved });
         return;
@@ -1836,11 +1886,16 @@ export async function startUiServer(
       if (req.method === 'PUT' && reqUrl.pathname.startsWith('/api/decisions/')) {
         const id = decodeURIComponent(reqUrl.pathname.slice('/api/decisions/'.length));
         const body = await readJsonBody(req);
+        const status =
+          body.status === 'human-reviewed' || body.status === 'ai-unreviewed'
+            ? body.status
+            : undefined;
         const updated = await updateDecision(resolvedRoot, id, {
           title: body.title !== undefined ? String(body.title) : undefined,
           rule: body.rule !== undefined ? String(body.rule) : undefined,
           context: body.context !== undefined ? String(body.context) : undefined,
           paths: Array.isArray(body.paths) ? body.paths.map(String) : undefined,
+          status,
         });
         if (!updated) {
           sendJson(res, 404, { error: 'Decision not found' });
@@ -1923,6 +1978,7 @@ export async function startUiServer(
   return {
     url: `http://127.0.0.1:${actualPort}`,
     port: actualPort,
+    csrfToken,
     close: () =>
       new Promise<void>((resolve, reject) => {
         watcher?.close();

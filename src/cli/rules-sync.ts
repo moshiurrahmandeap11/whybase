@@ -38,9 +38,10 @@ export async function renderWhyBaseRulesBlock(repoRoot: string): Promise<string>
     }
   }
 
-  if (decisions.length > 0) {
+  const reviewedDecisions = decisions.filter((d) => d.status !== 'ai-unreviewed');
+  if (reviewedDecisions.length > 0) {
     lines.push('', '## Architectural Decisions');
-    for (const d of decisions) {
+    for (const d of reviewedDecisions) {
       const scope = d.paths.length > 0 ? ` (${d.paths.join(', ')})` : '';
       lines.push(`- **${d.title}**${scope}: ${d.rule || d.context}`);
     }
