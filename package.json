@@ -1,6 +1,6 @@
 {
   "name": "whybase",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Universal .ai-context MCP Knowledge Server — gives AI coding tools memory of why your code exists, architectural decisions, fragile zones, and blast radius.",
   "type": "module",
   "bin": {
