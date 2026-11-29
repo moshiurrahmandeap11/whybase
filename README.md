@@ -1,186 +1,155 @@
-# WhyBase — Universal `.ai-context` MCP Knowledge Server
+# WhyBase
 
-> **`@codebase` knows what is written. `WhyBase` knows why it exists and what breaks if you change it.**  
-> An auto-updating local Knowledge Graph and Model Context Protocol (MCP) server that gives every AI coding tool (Cursor, VS Code Continue, Claude Code, Windsurf, Antigravity) shared memory of *why* your code exists, architectural decisions, fragile zones, and blast-radius impact — 100% locally.
->
-> **Author:** Moshiur Rahman Deap  
-> **Website:** [whybase.moshiur.pro](https://whybase.moshiur.pro) · [moshiur.pro](https://moshiur.pro)  
-> **GitHub:** [github.com/moshiurrahmandeap11/whybase](https://github.com/moshiurrahmandeap11/whybase)  
-> **License:** MIT
+**`@codebase` knows what is written. `WhyBase` knows why it exists and what breaks if you change it.**
 
----
+WhyBase is a local-first Model Context Protocol (MCP) server, CLI, and visual knowledge-graph dashboard. It combines **Git commit history**, **multi-language AST dependency & symbol-caller analysis**, **fragile hotspot scoring**, and **Git-tracked architectural decisions** inside `.ai-context/` so every AI coding editor shares permanent engineering memory.
 
-## 1. The Problem Being Solved
-
-Existing AI coding tools (`@codebase` RAG, Copilot, Cursor, Continue) index **current file text**, which answers *"What is written right now?"*, but fails on four critical real-world problems:
-
-1. **Missing "Why" Context:** AI agents often delete or refactor defensive workarounds (race-condition locks, legacy API guards, edge-case fixes) because the code itself doesn't explain the 6-month-old bug that caused it.
-2. **Tool Silos:** Rules and context written for Cursor (`.cursorrules`) aren't shared with Claude Code (`CLAUDE.md`), Continue (`.continuerules`), or Windsurf (`AGENTS.md`).
-3. **Blind Edits (No Blast Radius):** AI tools edit shared services or schemas without warning which API routes, UI screens, or background jobs depend on them.
-4. **Team Context Loss:** When a new developer clones a repo, their AI assistant starts completely blind to past architectural trade-offs and bug hotspots.
+- **Website & Docs:** [whybase.moshiur.pro](https://whybase.moshiur.pro)
+- **npm Package:** [npmjs.com/package/whybase](https://www.npmjs.com/package/whybase)
+- **Repository:** [github.com/moshiurrahmandeap11/whybase](https://github.com/moshiurrahmandeap11/whybase)
+- **Author:** [Moshiur Rahman Deap](https://moshiur.pro)
+- **License:** MIT
 
 ---
 
-## 2. Core Facilities & Features
+## Why WhyBase?
 
-1. **Zero-Config MCP Server (`stdio`):** Works natively inside Cursor, VS Code (Continue / Copilot), Claude Code, Windsurf, and Antigravity.
-2. **Git + AST Knowledge Graph:** Builds a local dependency + ownership + change-history graph of modules, symbols, routes, and database schemas.
-3. **Fragile Zone & Hotspot Radar:** Identifies files with high churn, frequent bug-fix commits, or past reverts so AI agents treat them carefully.
-4. **Blast-Radius Analysis:** Before editing a file or function, AI can query every downstream caller, API endpoint, and test affected by the change.
-5. **Architectural Decision Records (ADRs):** Developers (or AI agents mid-chat) can record permanent decisions and constraints directly into `.ai-context/decisions/`.
-6. **Universal Rules Sync:** Maintain rules in one place (`.ai-context/rules.yaml`) and optionally export/sync to `.cursorrules`, `CLAUDE.md`, and `.continuerules`.
-7. **Auto-Updating via Git Hooks / Watcher:** Post-commit hook or background watcher keeps the context graph fresh automatically as code evolves.
-8. **100% Local & Private (Optional Ollama Summarization):** Works offline with static AST + Git analysis; if Ollama is installed (e.g., via Just One), optionally summarizes commit clusters and module purpose locally with zero API costs.
-9. **Local Visual Graph UI (`whybase ui`):** Optional lightweight browser dashboard to inspect module dependencies, hotspot files, recorded decisions, and connected MCP clients.
+Standard `@codebase` RAG indexing only embeds current file contents. That leaves AI coding tools blind to four failure modes:
 
----
+1. **Deleted Defensive Code:** Agents strip retries, race-condition locks, or edge-case guards because the current syntax alone does not explain the bug that introduced them.
+2. **Blind Downstream Edits:** Editing a shared helper or schema without knowing every direct caller, symbol consumer, HTTP route, and test file causes silent regressions.
+3. **Editor Rule Silos:** Guardrails drift across `.cursorrules`, `CLAUDE.md`, `.continuerules`, and `AGENTS.md`.
+4. **Multi-Repo Workspaces:** Microservice and polyrepo parent folders split Git history across child repositories.
 
-## 3. Tech Stack
-
-Designed for instant `npx whybase` execution (zero manual runtime setup) and fast local performance:
-
-- **Language:** TypeScript (Node.js 20+)
-- **MCP Protocol:** `@modelcontextprotocol/sdk` (Official TypeScript SDK, `stdio` transport)
-- **AST & Dependency Parsing:** TypeScript Compiler API (`typescript`) for JS/TS + `web-tree-sitter` (WASM) for Python, Go, PHP, Rust, Java
-- **Git Analysis:** `simple-git` or direct `git log` / `git blame` streaming parser (fast on large repos)
-- **Local Storage:** SQLite (`better-sqlite3` or `node:sqlite`) for fast graph/history queries + human-readable JSON/Markdown files in `.ai-context/` for Git-tracked team sync
-- **CLI UX:** `commander` + clean emoji-free terminal UI (`picocolors`)
-- **Optional Local LLM:** Direct HTTP integration with local Ollama (`http://127.0.0.1:11434`)
-- **Optional Web UI:** Lightweight static Vite + React (or vanilla canvas/SVG) served on localhost when running `whybase ui`
+WhyBase fixes all four **100% locally** over Node.js 20+ with zero cloud dependencies or API keys.
 
 ---
 
-## 4. Planned Repository Architecture
+## Quickstart
+
+Initialize WhyBase in any single repository or multi-repo parent workspace:
+
+```bash
+npx whybase init --all --sync-rules
+```
+
+Or install globally for instant CLI access across projects:
+
+```bash
+npm install -g whybase
+whybase init --all --sync-rules
+whybase ui
+```
+
+Running `whybase init` automatically:
+1. Scans Git commit history (including nested child Git repos) and indexes AST dependencies.
+2. Creates `.ai-context/` with `config.yaml`, `rules.yaml`, `decisions/`, `summaries.json`, and git-ignored `.cache/graph.json`.
+3. Registers the `whybase` MCP `stdio` server in `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp.json`, and `~/.continue/config.yaml` (if present).
+4. Installs a non-blocking `post-commit` Git hook to keep the knowledge graph synced automatically.
+
+---
+
+## Key Features
+
+- **Symbol-Level & File Blast Radius:** TypeScript Compiler API parsing with `tsconfig.json` `paths` / `baseUrl`, workspace package resolution, `@/` & `~/` fallbacks, and reverse symbol caller tracking (`computeBlastRadius`).
+- **Polyglot Dependency Resolution:** Resolves intra-repo imports for TypeScript, JavaScript, Python (`.utils` & FastAPI routes), Go (`go.mod` modules), PHP (PSR-4 `composer.json`), Rust (`crate::`), and Java.
+- **Time-Weighted Fragile Hotspot Radar:** Tracks renames (`git log -M`), applies recency decay to bug-fix and revert history, and surfaces `coChangedWith` file coupling.
+- **Incremental `mtimeMs` Sync & Live Watcher:** Skips re-parsing unchanged files via cached timestamps and keeps `.ai-context/` updated in real time with `whybase watch` or `whybase ui`.
+- **Interactive Web Dashboard (`whybase ui`):**
+  - **Explorer & Blast Radius:** Interactive SVG dependency flow diagram (`Imports -> Target -> Direct Callers -> Transitive`) with expandable columns, symbol-level caller filters, co-changed peers, and recent commits.
+  - **Dependency Graph:** Force-directed interactive graph covering indexed modules, module filters, 2-hop focus mode, zoom/pan, node dragging, and live search.
+  - **Fragile Zones & Guardrails CRUD:** Risk distribution bar chart, full Decision/Rule create-edit-delete-search UI, and live Server-Sent Events (`/api/events`) auto-refresh.
+  - **Click-to-Open in Running IDE:** Opens impacted or caller files directly inside your active project window (`Antigravity`, `Cursor`, `VS Code`, `VS Code Insiders`, `VSCodium`) using `--reuse-window`, verifying the matching workspace is open first.
+- **Optional Local Ollama Summaries:** Pass `--ollama` during `init` or `sync` to generate plain-English risk summaries for fragile hotspots via local Ollama (`http://127.0.0.1:11434`).
+- **CI PR Check & Quality Gate:** Comment blast-radius reports on pull requests and enforce thresholds with `--fail-on-score` and `--max-impact`.
+
+---
+
+## CLI Reference
+
+| Command | Description |
+| :--- | :--- |
+| `whybase init` | Initialize `.ai-context/`, build graph, register MCP targets (`--all`, `--local`, `--ollama`, `--no-hook`, `--sync-rules`). |
+| `whybase ui` | Start local web dashboard on port `4173` with live file-watcher updates (`--port`, `--no-open`, `--no-watch`). |
+| `whybase watch` | Watch workspace files and incrementally sync `.ai-context/.cache/graph.json` on save. |
+| `whybase sync` | Incrementally re-scan Git history and AST dependencies (`--ollama`). |
+| `whybase inspect <file>` | Print Git stats, fragile score, direct callers, symbol callers (`--symbol`), and matching guardrails in terminal. |
+| `whybase decide "<title>"` | Record an ADR markdown file (`--rule`, `--context`, `--paths`). |
+| `whybase rules-sync` | Mirror `.ai-context/rules.yaml` and ADRs into `.cursorrules`, `CLAUDE.md`, `.continuerules`, and `AGENTS.md`. |
+| `whybase hook <install\|remove>` | Install or cleanly remove the non-blocking Git `post-commit` sync hook (`--local`). |
+| `whybase pr-check` | Analyze changed files against `--base` (`--markdown`, `--fail-on-score <n>`, `--max-impact <n>`). |
+| `whybase serve` | Start the MCP server over `stdio` (used automatically by AI editors). |
+| `whybase doctor` | Verify `.ai-context/`, graph cache, IDE MCP configs, rule files, Git hook, and local Ollama connectivity. |
+
+---
+
+## MCP Tools & Resources
+
+`whybase serve` exposes **6 tools** and **3 resources** over `@modelcontextprotocol/sdk` (`stdio`):
+
+### Tools
+
+| Tool Name | Input Parameters | Purpose |
+| :--- | :--- | :--- |
+| `get_architecture_map` | `{ focus?, limit? }` | Returns module directories, exports, dependencies, dependent counts, and detected routes. |
+| `why_this_exists` | `{ path, symbol? }` | Returns Git commits, bug-fix history, symbol commits, symbol callers, AI hotspot summary, top co-changed files, and ADRs. |
+| `get_blast_radius` | `{ path, symbol?, maxDepth? }` | Traverses direct, symbol-level, and transitive dependents plus affected routes and related tests. |
+| `get_fragile_zones` | `{ limit? }` | Ranks high-risk files by time-weighted bug fixes, reverts, churn, AI summaries, and co-changed peers. |
+| `get_guardrails` | `{ path?, query? }` | Returns project-wide, glob-scoped, or keyword-matched rules and decisions. |
+| `record_decision` | `{ title, context, rule, paths? }` | Saves a new numbered ADR into `.ai-context/decisions/`. |
+
+### Resources
+
+- `whybase://overview` — Markdown summary of indexed files, commits, and top fragile zones.
+- `whybase://guardrails` — Full engineering rules from `.ai-context/rules.yaml` and recorded ADRs.
+- `whybase://hotspots` — JSON snapshot of the top 15 fragile hotspot files.
+
+---
+
+## `.ai-context/` Workspace Layout
+
+```text
+your-project/
+└── .ai-context/
+    ├── config.yaml        # Ignore patterns, maxGitCommits, Ollama settings (commit)
+    ├── rules.yaml         # Global and glob-scoped rules (commit)
+    ├── decisions/         # Numbered Markdown ADRs with YAML frontmatter (commit)
+    ├── summaries.json     # Compact snapshot & optional AI hotspot notes (commit)
+    └── .cache/            # Local graph.json cache (automatically added to .gitignore)
+```
+
+---
+
+## GitHub Actions CI Integration
+
+A ready-to-use workflow is included at [`.github/workflows/whybase-pr.yml`](.github/workflows/whybase-pr.yml). You can also run:
+
+```bash
+npx whybase pr-check --base origin/main --markdown --fail-on-score 12 --max-impact 25
+```
+
+---
+
+## Development
+
+```bash
+git clone https://github.com/moshiurrahmandeap11/whybase.git
+cd whybase
+npm install
+npm run build
+npm test
+```
+
+### Project Structure
 
 ```text
 whybase/
-├── package.json
-├── tsconfig.json
-├── README.md
-├── LICENSE
 ├── src/
-│   ├── cli/
-│   │   ├── index.ts              # CLI entrypoint (init, sync, serve, ui, decide, doctor)
-│   │   ├── init.ts               # Scans repo + auto-configures Cursor/VS Code/Claude MCP
-│   │   └── rules-sync.ts         # Optional sync to .cursorrules, CLAUDE.md, .continuerules
-│   ├── core/
-│   │   ├── git-analyzer.ts       # Commit history, churn, bug-fix detection, co-change pairs
-│   │   ├── ast-graph.ts          # Imports, exports, symbol callers, route/schema detection
-│   │   ├── blast-radius.ts       # Upstream/downstream dependency & impact traversal
-│   │   ├── decisions.ts          # Read/write/search ADRs & guardrails in .ai-context/
-│   │   ├── ollama-enricher.ts    # Optional local LLM summaries for modules & commits
-│   │   └── store.ts              # SQLite cache + Markdown/YAML persistence
-│   ├── mcp/
-│   │   ├── server.ts             # MCP server registration & stdio lifecycle
-│   │   ├── tools.ts              # Exposed MCP tool handlers
-│   │   └── resources.ts          # Exposed MCP resources (architecture, rules, hotspots)
-│   └── ui/
-│       └── server.ts             # Localhost web visualizer server
-└── test/
-    ├── git-analyzer.test.ts
-    ├── blast-radius.test.ts
-    └── mcp-tools.test.ts
+│   ├── cli/        # index.ts, init.ts, pr-check.ts, rules-sync.ts
+│   ├── core/       # ast-graph.ts, blast-radius.ts, decisions.ts, git-analyzer.ts, git-hook.ts, ollama-enricher.ts, store.ts, types.ts
+│   ├── mcp/        # server.ts, tools.ts, resources.ts
+│   └── ui/         # server.ts, ide-opener.ts
+├── test/           # Unit & end-to-end integration tests
+├── website/        # Static site & SEO assets for whybase.moshiur.pro
+└── .github/        # PR check GitHub Action workflow
 ```
-
----
-
-## 5. `.ai-context/` Storage Layout (Inside Target Projects)
-
-Split cleanly between **team-shared knowledge** (committed to Git) and **local machine cache** (ignored):
-
-```text
-your-app/
-└── .ai-context/
-    ├── config.yaml               # Project metadata, ignore globs, Ollama toggle (commit)
-    ├── rules.yaml                # Global & path-scoped engineering guardrails (commit)
-    ├── decisions/                # Markdown/YAML ADRs ("why we chose X over Y") (commit)
-    │   └── 001-payment-lock.md
-    ├── summaries.json            # Compact module summaries & fragile notes (commit)
-    └── .cache/                   # Local SQLite index & incremental AST/git state (.gitignore)
-```
-
----
-
-## 6. MCP Tools & Resources Specification
-
-### MCP Tools (Callable by Any AI Agent)
-
-| Tool Name | Input | What It Returns |
-| :--- | :--- | :--- |
-| `get_architecture_map` | `{ depth?, focus? }` | High-level module map, entrypoints, API routes, and key subsystems. |
-| `why_this_exists` | `{ path, symbol? }` | Git origin, bug-fix/revert history, related decisions, and co-changed files. |
-| `get_blast_radius` | `{ path, symbol? }` | Direct & transitive dependents, affected routes/UI, and test files to verify. |
-| `get_fragile_zones` | `{ limit? }` | Top high-churn / bug-prone files ranked by fix frequency and coupling. |
-| `get_guardrails` | `{ path? }` | Project-wide and folder-specific coding rules and "do not break" warnings. |
-| `record_decision` | `{ title, context, rule, paths[] }` | Saves a new architectural decision or edge-case warning into `.ai-context/decisions/`. |
-
-### MCP Resources
-
-- `whybase://overview` — Instant project summary for fresh agent sessions.
-- `whybase://guardrails` — Full project coding rules & conventions.
-- `whybase://hotspots` — Current fragile files & architectural warnings.
-
----
-
-## 7. CLI Commands & Zero-Config IDE Setup
-
-```bash
-# 1. Initialize in any project (builds graph + auto-registers MCP in detected editors)
-npx whybase init
-
-# 2. Refresh knowledge graph manually (also runs via git post-commit hook)
-npx whybase sync
-
-# 3. Record a manual engineering decision from terminal
-npx whybase decide "Never bypass auth middleware on /api/billing/*"
-
-# 4. Run MCP server (invoked automatically by Cursor / Claude Code / Continue)
-npx whybase serve
-
-# 5. Open local visual knowledge graph & hotspot dashboard
-npx whybase ui
-
-# 6. Verify MCP config, git hook, and optional Ollama connection
-npx whybase doctor
-```
-
-### Auto-Detected Editor Config Targets (`whybase init`)
-
-- **Cursor:** `.cursor/mcp.json`
-- **Claude Code:** `.mcp.json`
-- **VS Code / Continue:** `~/.continue/config.yaml` (`mcpServers:` block) or `.vscode/mcp.json`
-- **Windsurf / Antigravity:** Respective local MCP config JSON
-
----
-
-## 8. Phased Implementation Roadmap
-
-### Phase 1 — Core MVP (Foundation)
-- [x] Scaffold TypeScript project with `@modelcontextprotocol/sdk`.
-- [x] Implement `git-analyzer.ts` (commit frequency, fix/revert commit extraction, co-change coupling).
-- [x] Implement `ast-graph.ts` for JS/TS import/export graph + `blast-radius.ts`.
-- [x] Implement `.ai-context/` reader/writer (`rules.yaml`, `decisions/`, `.cache/`).
-- [x] Expose the 6 core MCP tools over `stdio`.
-- [x] Build `init` command that auto-writes `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, and Continue `mcpServers`.
-- [x] Write unit & integration tests for Git analysis, Blast Radius, and MCP tool responses.
-
-### Phase 2 — Intelligence & Automation
-- [x] Expand multi-language AST/import parsing (Python relative imports, Go, PHP, Rust, Java).
-- [x] Install non-blocking `post-commit` Git hook during `init` for automatic background `sync`.
-- [x] Add optional local Ollama integration (`ollama-enricher.ts`) to summarize fragile hotspots.
-- [x] Add `rules-sync` command to mirror `.ai-context/rules.yaml` into `.cursorrules`, `CLAUDE.md`, `.continuerules`, and `AGENTS.md`.
-- [x] Expand `doctor` diagnostics command (hook, rule targets, and live Ollama probe).
-
-### Phase 3 — Visual Dashboard & Ecosystem
-- [x] Build `ui` local web dashboard (interactive file & blast-radius explorer, fragile zone heatmap, decision editor).
-- [x] Prepare npm package metadata (`files`, `prepublishOnly`, bin entry) for global `npx whybase` usage.
-- [x] Add `Just One` (`one.moshiur.pro`) local Ollama ecosystem compatibility (`--ollama` hotspot enrichment).
-- [x] Add `pr-check` command and GitHub Action workflow (`.github/workflows/whybase-pr.yml`) for PR blast-radius reports.
-
----
-
-## 9. Success Criteria for v1.0
-
-1. Running `npx whybase init` in any medium/large repo completes in **under 5 seconds** (static mode).
-2. Opening Cursor, Claude Code, or Continue immediately exposes all 6 MCP tools with zero manual JSON editing.
-3. Asking an AI agent *"Why is this function written like this and what breaks if I change it?"* returns accurate Git history + downstream dependents + recorded team rules in one tool call.
