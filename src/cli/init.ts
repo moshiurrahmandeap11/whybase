@@ -130,7 +130,7 @@ export async function runInit(options: InitOptions): Promise<InitResult> {
   const willContinue = !options.skipGlobal && (await pathExists(continueCfg));
 
   if (options.dryRun) {
-    plannedActions.push(`Create/update ${CONTEXT_DIR}/ (config.yaml, rules.yaml, decisions/, .cache/graph.json)`);
+    plannedActions.push(`Create/update ${CONTEXT_DIR}/ (config.yaml, rules.yaml, whybase-ai.md, decisions/, .cache/graph.json)`);
     plannedActions.push('Write/merge .mcp.json');
     if (willCursor) plannedActions.push('Write/merge .cursor/mcp.json');
     if (willVscode) plannedActions.push('Write/merge .vscode/mcp.json');

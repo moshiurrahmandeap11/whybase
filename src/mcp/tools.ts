@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { computeBlastRadius } from '../core/blast-radius.js';
+import { refreshContextBriefIfCached } from '../core/context-brief.js';
 import { getGuardrailsForPath, recordDecision } from '../core/decisions.js';
 import { getSymbolHistory, toPosixPath } from '../core/git-analyzer.js';
 import { getOrSyncGraph } from '../core/store.js';
@@ -185,6 +186,7 @@ export function registerWhyBaseTools(server: McpServer, repoRoot: string): void 
         source: 'ai-mcp',
         status: 'ai-unreviewed',
       });
+      await refreshContextBriefIfCached(repoRoot);
       return textResponse({
         saved: true,
         reviewNote: 'Saved with status "ai-unreviewed". A human can approve it in whybase ui or via git review.',

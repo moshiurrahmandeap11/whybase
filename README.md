@@ -51,6 +51,7 @@ Running `whybase init` automatically:
 
 ## Key Features
 
+- **AI-Ready `@whybase-ai` Context Brief:** Auto-generates `.ai-context/whybase-ai.md` (and serves it via `whybase://overview` and the `whybase-ai` MCP prompt) so mentioning `@whybase-ai` in any new AI chat immediately explains the repo's stack, directory architecture, core hubs, routes, hotspots, recent commits, and guardrails.
 - **Symbol-Level & File Blast Radius:** TypeScript Compiler API parsing with `tsconfig.json` `paths` / `baseUrl`, workspace package resolution, `@/` & `~/` fallbacks, and reverse symbol caller tracking (`computeBlastRadius`) for TS/JS.
 - **Polyglot Dependency Resolution:** Regex-based file/module dependency resolution for Python (`from ... import` symbol matching + FastAPI routes), Go (`go.mod`), PHP (PSR-4 `composer.json`), Rust (`crate::`), and Java (file-level blast radius).
 - **Tunable Fragile Hotspot Radar:** Commit-message keyword heuristic (`fix`, `revert`) with rename tracking (`git log -M`), recency decay, `coChangedWith` coupling, and configurable weights/keywords in `.ai-context/config.yaml`.
@@ -100,11 +101,12 @@ Running `whybase init` automatically:
 | `get_guardrails` | `{ path?, query? }` | Returns project-wide, glob-scoped, or keyword-matched rules and decisions. |
 | `record_decision` | `{ title, context, rule, paths? }` | Saves a new numbered ADR into `.ai-context/decisions/`. |
 
-### Resources
+### Resources & Prompts
 
-- `whybase://overview` — Markdown summary of indexed files, commits, and top fragile zones.
+- `whybase://overview` — Full Markdown context brief (`@whybase-ai`) of stack, modules, hubs, fragile zones, and guardrails.
 - `whybase://guardrails` — Full engineering rules from `.ai-context/rules.yaml` and recorded ADRs.
 - `whybase://hotspots` — JSON snapshot of the top 15 fragile hotspot files.
+- Prompt `whybase-ai` — Loads the full live repository context brief in MCP clients that support prompts.
 
 ---
 
@@ -113,6 +115,7 @@ Running `whybase init` automatically:
 ```text
 your-project/
 └── .ai-context/
+    ├── whybase-ai.md      # Auto-generated AI context brief (@whybase-ai)
     ├── config.yaml        # Ignore patterns, maxGitCommits, Ollama settings (commit)
     ├── rules.yaml         # Global and glob-scoped rules (commit)
     ├── decisions/         # Numbered Markdown ADRs with YAML frontmatter (commit)
@@ -148,7 +151,7 @@ npm test
 whybase/
 ├── src/
 │   ├── cli/        # index.ts, init.ts, pr-check.ts, rules-sync.ts
-│   ├── core/       # ast-graph.ts, blast-radius.ts, decisions.ts, git-analyzer.ts, git-hook.ts, ollama-enricher.ts, store.ts, types.ts
+│   ├── core/       # ast-graph.ts, blast-radius.ts, context-brief.ts, decisions.ts, git-analyzer.ts, git-hook.ts, ollama-enricher.ts, store.ts, types.ts
 │   ├── mcp/        # server.ts, tools.ts, resources.ts
 │   └── ui/         # server.ts, ide-opener.ts
 ├── test/           # Unit & end-to-end integration tests

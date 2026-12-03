@@ -1,31 +1,20 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { getGuardrailsForPath } from '../core/decisions.js';
-import { getOrSyncGraph } from '../core/store.js';
+import { getOrBuildAiBrief, getOrSyncGraph } from '../core/store.js';
 
 export function registerWhyBaseResources(server: McpServer, repoRoot: string): void {
   server.registerResource(
     'overview',
     'whybase://overview',
     {
-      title: 'Project Overview',
-      description: 'High-level WhyBase summary of indexed files, commits, and top hotspots.',
+      title: 'Project Overview (@whybase-ai)',
+      description: 'Full WhyBase project context brief: stack, architecture, hubs, hotspots, routes, and guardrails.',
       mimeType: 'text/markdown',
     },
     async (uri) => {
-      const graph = await getOrSyncGraph(repoRoot);
-      const lines = [
-        `# WhyBase Project Context`,
-        `- Files Indexed: ${graph.totalFilesIndexed}`,
-        `- Commits Scanned: ${graph.totalCommitsScanned}`,
-        `- Generated At: ${graph.generatedAt}`,
-        '',
-        `## Top Fragile Zones`,
-        ...graph.hotspots
-          .slice(0, 10)
-          .map((h) => `- \`${h.path}\` (score: ${h.fragileScore}, fixes: ${h.bugFixes}, reverts: ${h.reverts})`),
-      ];
+      const brief = await getOrBuildAiBrief(repoRoot);
       return {
-        contents: [{ uri: uri.href, mimeType: 'text/markdown', text: lines.join('\n') }],
+        contents: [{ uri: uri.href, mimeType: 'text/markdown', text: brief }],
       };
     }
   );
@@ -69,6 +58,28 @@ export function registerWhyBaseResources(server: McpServer, repoRoot: string): v
             uri: uri.href,
             mimeType: 'application/json',
             text: JSON.stringify(graph.hotspots.slice(0, 15), null, 2),
+          },
+        ],
+      };
+    }
+  );
+
+  server.registerPrompt(
+    'whybase-ai',
+    {
+      title: 'WhyBase Project Context (@whybase-ai)',
+      description: 'Loads the full live project overview, architecture map, blast hubs, fragile hotspots, and guardrails.',
+    },
+    async () => {
+      const brief = await getOrBuildAiBrief(repoRoot);
+      return {
+        messages: [
+          {
+            role: 'user',
+            content: {
+              type: 'text',
+              text: brief,
+            },
           },
         ],
       };

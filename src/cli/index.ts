@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import pc from 'picocolors';
 import { computeBlastRadius } from '../core/blast-radius.js';
+import { CONTEXT_BRIEF_FILE, refreshContextBriefIfCached } from '../core/context-brief.js';
 import { CONTEXT_DIR, getGuardrailsForPath, recordDecision } from '../core/decisions.js';
 import { toPosixPath } from '../core/git-analyzer.js';
 import { hasWhyBaseHook, installPostCommitHook, removePostCommitHook } from '../core/git-hook.js';
@@ -208,6 +209,7 @@ program
       context: opts.context,
       paths,
     });
+    await refreshContextBriefIfCached(repoRoot);
     console.log(pc.green('  [OK] ') + `Recorded decision -> ${saved.filePath}`);
   });
 
@@ -353,6 +355,7 @@ program
     };
 
     await check('.ai-context directory', ctxDir);
+    await check(`AI context brief (.ai-context/${CONTEXT_BRIEF_FILE})`, path.join(ctxDir, CONTEXT_BRIEF_FILE));
     await check('Graph cache', path.join(ctxDir, '.cache', 'graph.json'));
     await check('Workspace .mcp.json', path.join(repoRoot, '.mcp.json'));
     await check('Cursor .cursor/mcp.json', path.join(repoRoot, '.cursor', 'mcp.json'));

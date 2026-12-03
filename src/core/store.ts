@@ -2,7 +2,12 @@ import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import YAML from 'yaml';
-import { CONTEXT_DIR, DECISIONS_DIR, RULES_FILE, loadDecisions } from './decisions.js';
+import { CONTEXT_DIR, DECISIONS_DIR, RULES_FILE, loadDecisions, loadRules } from './decisions.js';
+import {
+  CONTEXT_BRIEF_FILE,
+  readWhyBaseAiBriefIfExists,
+  writeWhyBaseAiBrief,
+} from './context-brief.js';
 import { analyzeGitHistory } from './git-analyzer.js';
 import { buildAstGraph } from './ast-graph.js';
 import { enrichHotspotsWithOllama } from './ollama-enricher.js';
@@ -125,10 +130,11 @@ export async function syncWhyBase(
     enabled: options.useOllama ?? config.ollama.enabled,
   };
 
-  const [gitOut, astOut, decisions] = await Promise.all([
+  const [gitOut, astOut, decisions, rules] = await Promise.all([
     analyzeGitHistory(repoRoot, config.maxGitCommits, config.hotspots),
     buildAstGraph(repoRoot, config.ignore, previousGraph?.files),
     loadDecisions(repoRoot),
+    loadRules(repoRoot),
   ]);
 
   const allPaths = new Set([
@@ -183,6 +189,7 @@ export async function syncWhyBase(
     })),
   };
   await fs.writeFile(summariesPath, JSON.stringify(summarySnapshot, null, 2), 'utf-8');
+  await writeWhyBaseAiBrief(repoRoot, graph, decisions, rules);
 
   return graph;
 }
@@ -191,6 +198,21 @@ export async function getOrSyncGraph(repoRoot: string): Promise<WhyBaseGraph> {
   const cached = await loadGraph(repoRoot);
   if (cached) return cached;
   return syncWhyBase(repoRoot);
+}
+
+export async function getOrBuildAiBrief(repoRoot: string): Promise<string> {
+  const existing = await readWhyBaseAiBriefIfExists(repoRoot);
+  if (existing) return existing;
+
+  const cached = await loadGraph(repoRoot);
+  if (cached) {
+    const [decisions, rules] = await Promise.all([loadDecisions(repoRoot), loadRules(repoRoot)]);
+    await writeWhyBaseAiBrief(repoRoot, cached, decisions, rules);
+    return (await readWhyBaseAiBriefIfExists(repoRoot)) || '';
+  }
+
+  await syncWhyBase(repoRoot);
+  return (await readWhyBaseAiBriefIfExists(repoRoot)) || `# ${CONTEXT_BRIEF_FILE}\n`;
 }
 
 const WATCH_IGNORE_RE = /(^|[\\/])(\.git|\.ai-context|node_modules|dist|dist-test|build|\.next|coverage|target|vendor)([\\/]|$)/;

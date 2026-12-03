@@ -3,6 +3,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { URL } from 'node:url';
 import { computeBlastRadius } from '../core/blast-radius.js';
+import { refreshContextBriefIfCached } from '../core/context-brief.js';
 import {
   addRule,
   deleteDecision,
@@ -1878,6 +1879,7 @@ export async function startUiServer(
           source: 'human',
           status: 'human-reviewed',
         });
+        await refreshContextBriefIfCached(resolvedRoot);
         broadcastUpdate('decision-created');
         sendJson(res, 201, { saved: true, decision: saved });
         return;
@@ -1901,6 +1903,7 @@ export async function startUiServer(
           sendJson(res, 404, { error: 'Decision not found' });
           return;
         }
+        await refreshContextBriefIfCached(resolvedRoot);
         broadcastUpdate('decision-updated');
         sendJson(res, 200, { updated: true, decision: updated });
         return;
@@ -1913,6 +1916,7 @@ export async function startUiServer(
           sendJson(res, 404, { error: 'Decision not found' });
           return;
         }
+        await refreshContextBriefIfCached(resolvedRoot);
         broadcastUpdate('decision-deleted');
         sendJson(res, 200, { deleted: true });
         return;
@@ -1928,6 +1932,7 @@ export async function startUiServer(
           return;
         }
         const saved = await addRule(resolvedRoot, { rule, severity, paths });
+        await refreshContextBriefIfCached(resolvedRoot);
         broadcastUpdate('rule-created');
         sendJson(res, 201, { saved: true, rule: saved });
         return;
@@ -1940,6 +1945,7 @@ export async function startUiServer(
           sendJson(res, 404, { error: 'Rule not found' });
           return;
         }
+        await refreshContextBriefIfCached(resolvedRoot);
         broadcastUpdate('rule-deleted');
         sendJson(res, 200, { deleted: true });
         return;
