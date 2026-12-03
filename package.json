@@ -4,7 +4,7 @@
   "description": "Universal .ai-context MCP Knowledge Server — gives AI coding tools memory of why your code exists, architectural decisions, fragile zones, and blast radius.",
   "type": "module",
   "bin": {
-    "whybase": "./dist/cli/index.js"
+    "whybase": "dist/cli/index.js"
   },
   "main": "./dist/mcp/server.js",
   "files": [

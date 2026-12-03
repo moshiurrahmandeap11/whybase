@@ -2,6 +2,7 @@
 
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,15 +17,19 @@ import { checkOllamaStatus } from '../core/ollama-enricher.js';
 import { getOrSyncGraph, loadConfig, syncWhyBase, watchWhyBase } from '../core/store.js';
 import { startMcpStdioServer } from '../mcp/server.js';
 import { startUiServer } from '../ui/server.js';
-import { runInit } from './init.js';
+import { runInit, VALID_IDE_TARGETS, type IdeTarget } from './init.js';
 import { evaluatePrGate, formatPrReportMarkdown, runPrCheck } from './pr-check.js';
 import { syncRulesToEditors, type RuleTarget } from './rules-sync.js';
+
+const require = createRequire(import.meta.url);
+const pkg = require('../../package.json') as { version?: string };
+const CLI_VERSION = pkg.version || '0.1.3';
 
 const program = new Command();
 
 function printBanner(): void {
   console.log('');
-  console.log(pc.cyan('  WHYBASE v0.1.0') + pc.dim('  |  Universal .ai-context MCP Knowledge Server'));
+  console.log(pc.cyan(`  WHYBASE v${CLI_VERSION}`) + pc.dim('  |  Universal .ai-context MCP Knowledge Server'));
   console.log(pc.dim('  By Moshiur Rahman Deap  |  moshiur.pro'));
   console.log('');
 }
@@ -32,23 +37,25 @@ function printBanner(): void {
 program
   .name('whybase')
   .description('Local Knowledge Graph & MCP server giving AI tools memory of why code exists.')
-  .version('0.1.0');
+  .version(CLI_VERSION);
 
 program
   .command('init')
-  .description('Initialize .ai-context/, index Git & AST graph, and configure detected AI editors.')
+  .description('Initialize .ai-context/, index Git & AST graph, and configure active AI editor(s).')
   .option('-r, --repo <path>', 'Target repository directory', process.cwd())
-  .option('-a, --all', 'Generate MCP configs for Cursor, VS Code, and Windsurf even if folders do not exist yet', false)
+  .option('-a, --all', 'Generate MCP configs and rules for all supported editors (Cursor, VS Code, Windsurf, Claude, Continue)', false)
+  .option('--ide <editors>', 'Comma-separated editors to configure: cursor,vscode,windsurf,claude,continue,antigravity')
   .option('--local', 'Point MCP config to this local Node CLI build instead of npx', false)
   .option('--ollama', 'Enrich top hotspot summaries using local Ollama during init', false)
   .option('--no-hook', 'Skip installing git post-commit auto-sync hook')
   .option('--no-global', 'Skip modifying global ~/.continue/config.yaml')
   .option('--dry-run', 'Preview planned file writes without modifying anything on disk', false)
-  .option('--sync-rules', 'Also sync rules to .cursorrules, CLAUDE.md, .continuerules, and AGENTS.md', false)
+  .option('--sync-rules', 'Also sync rules to detected editor rule files (.cursorrules, CLAUDE.md, .continuerules, or AGENTS.md)', false)
   .action(
     async (opts: {
       repo: string;
       all: boolean;
+      ide?: string;
       local: boolean;
       ollama: boolean;
       hook: boolean;
@@ -58,9 +65,16 @@ program
     }) => {
       printBanner();
       const repoRoot = path.resolve(opts.repo);
+      const ides = opts.ide
+        ? opts.ide
+            .split(',')
+            .map((v) => v.trim().toLowerCase() as IdeTarget)
+            .filter((v) => VALID_IDE_TARGETS.includes(v))
+        : undefined;
       const result = await runInit({
         repoRoot,
         configureAllIdes: opts.all,
+        ides,
         useLocalBin: opts.local,
         useOllama: opts.ollama,
         installHook: opts.hook,
@@ -71,6 +85,9 @@ program
 
       if (result.dryRun) {
         console.log(pc.cyan('  [DRY RUN] Planned actions (no files modified):'));
+        if (result.detectedIdes.length > 0 && !opts.all) {
+          console.log(`    - Target IDE(s): ${result.detectedIdes.join(', ')}`);
+        }
         for (const action of result.plannedActions) {
           console.log(`    - ${action}`);
         }
@@ -85,6 +102,9 @@ program
           `Indexed ${graph.totalFilesIndexed} code files (${graph.totalCommitsScanned} commits across ${repoCount} git repo${repoCount === 1 ? '' : 's'})`
       );
       console.log(pc.green('  [OK] ') + `Detected ${graph.hotspots.length} fragile/hotspot files`);
+      if (!opts.all && result.detectedIdes.length > 0) {
+        console.log(pc.cyan('  [IDE] ') + `Active IDE detected: ${result.detectedIdes.join(', ')}`);
+      }
       console.log(pc.green('  [OK] ') + `Configured MCP targets: ${result.configuredTargets.join(', ')}`);
       if (result.backupPaths.length > 0) {
         console.log(pc.yellow('  [BK] ') + `Backed up global config -> ${result.backupPaths.join(', ')}`);

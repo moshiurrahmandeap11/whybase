@@ -27,24 +27,26 @@ WhyBase fixes all four **100% locally** over Node.js 20+ with zero cloud depende
 
 ## Quickstart
 
-Initialize WhyBase in any single repository or multi-repo parent workspace:
+Initialize WhyBase in any single repository or multi-repo parent workspace — it auto-detects the active IDE (`Cursor`, `VS Code`, `Windsurf`, `Claude Code`, `Antigravity`) and writes only that editor's config:
 
 ```bash
-npx whybase init --all --sync-rules
+npx whybase init
 ```
 
 Or install globally for instant CLI access across projects:
 
 ```bash
 npm install -g whybase
-whybase init --all --sync-rules
+whybase init --sync-rules
 whybase ui
 ```
 
+Need configs for specific editors or all supported IDEs at once? Pass `--ide cursor,claude` or `--all`.
+
 Running `whybase init` automatically:
 1. Scans Git commit history (including nested child Git repos) and indexes AST dependencies.
-2. Creates `.ai-context/` with `config.yaml`, `rules.yaml`, `decisions/`, `summaries.json`, and git-ignored `.cache/graph.json`.
-3. Registers the `whybase` MCP `stdio` server in `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp.json`, and `~/.continue/config.yaml` (if present).
+2. Creates `.ai-context/` with `whybase-ai.md` (`@whybase-ai`), `config.yaml`, `rules.yaml`, `decisions/`, `summaries.json`, and git-ignored `.cache/graph.json`.
+3. Registers the `whybase` MCP `stdio` server for your active IDE (or all targets when `--all` is passed: `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.windsurf/mcp.json`, and `~/.continue/config.yaml`).
 4. Installs a non-blocking `post-commit` Git hook to keep the knowledge graph synced automatically.
 
 ---
@@ -72,7 +74,7 @@ Running `whybase init` automatically:
 
 | Command | Description |
 | :--- | :--- |
-| `whybase init` | Initialize `.ai-context/`, build graph, register MCP targets (`--all`, `--local`, `--ollama`, `--no-hook`, `--sync-rules`). |
+| `whybase init` | Initialize `.ai-context/`, auto-detect active IDE MCP config (`--ide`, `--all`, `--local`, `--ollama`, `--no-hook`, `--dry-run`, `--sync-rules`). |
 | `whybase ui` | Start local web dashboard on port `4173` with live file-watcher updates (`--port`, `--no-open`, `--no-watch`). |
 | `whybase watch` | Watch workspace files and incrementally sync `.ai-context/.cache/graph.json` on save. |
 | `whybase sync` | Incrementally re-scan Git history and AST dependencies (`--ollama`). |

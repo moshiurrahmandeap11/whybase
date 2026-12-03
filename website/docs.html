@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Documentation — WhyBase v0.1.2 Installation, @whybase-ai, CLI &amp; MCP</title>
-  <meta name="description" content="Complete installation and usage documentation for WhyBase v0.1.2: npx and global install, @whybase-ai context brief, language analysis depth, hotspot tuning, localhost security, 6 MCP tools, resources, prompts, and CI gates." />
+  <title>Documentation — WhyBase v0.1.3 Installation, @whybase-ai, CLI &amp; MCP</title>
+  <meta name="description" content="Complete installation and usage documentation for WhyBase v0.1.3: npx and global install, @whybase-ai context brief, language analysis depth, hotspot tuning, localhost security, 6 MCP tools, resources, prompts, and CI gates." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://whybase.moshiur.pro/docs" />
   <meta name="theme-color" content="#08090c" />
@@ -79,36 +79,41 @@
     </aside>
 
     <article class="docs-article">
-      <span class="tag tag-blue mono" style="margin-bottom:12px;">DOCUMENTATION · v0.1.2</span>
+      <span class="tag tag-blue mono" style="margin-bottom:12px;">DOCUMENTATION · v0.1.3</span>
       <h1 class="display">WhyBase Reference, Installation &amp; Architecture</h1>
       <p>Requirements: <strong>Node.js 20.0.0+</strong> and <strong>Git</strong>. Everything runs 100% locally with zero cloud API keys.</p>
 
       <h2 id="installation">Installation &amp; Quickstart</h2>
-      <p><strong>Option 1 — Run directly with <code>npx</code> (Recommended):</strong></p>
+      <p><strong>Option 1 — Run directly with <code>npx</code> (Recommended — auto-detects your active IDE):</strong></p>
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; background:#0b0c10; border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:14px;">
         <pre class="mono" style="font-size:13px; color:#dbe2ee; overflow-x:auto;">cd your-project
-npx whybase@latest init --all --sync-rules</pre>
-        <button class="copy-btn mono" data-copy="npx whybase@latest init --all --sync-rules">Copy</button>
+npx whybase@latest init</pre>
+        <button class="copy-btn mono" data-copy="npx whybase@latest init">Copy</button>
       </div>
 
       <p><strong>Option 2 — Install globally via npm:</strong></p>
       <pre class="code-block mono">npm install -g whybase
 cd your-project
-whybase init --all --sync-rules
+whybase init --sync-rules
 whybase ui</pre>
 
+      <p><strong>Select specific editors or configure every supported IDE:</strong></p>
+      <pre class="code-block mono">npx whybase init --ide cursor,claude --sync-rules
+npx whybase init --all --sync-rules</pre>
+
       <p><strong>Preview before writing any files (<code>--dry-run</code>):</strong></p>
-      <pre class="code-block mono">npx whybase init --all --sync-rules --dry-run</pre>
+      <pre class="code-block mono">npx whybase init --dry-run</pre>
 
       <p><strong>Safety guarantees during <code>init</code>:</strong></p>
       <ul>
+        <li>By default, <code>init</code> detects the IDE running your terminal (or holding the workspace open) and writes only that IDE's config so your repository stays clean.</li>
         <li>Existing <code>.cursorrules</code>, <code>CLAUDE.md</code>, <code>.continuerules</code>, and <code>AGENTS.md</code> files are <strong>never overwritten</strong>; WhyBase updates only its own <code>&lt;!-- WHYBASE:START --&gt; ... &lt;!-- WHYBASE:END --&gt;</code> marker block.</li>
-        <li>If <code>~/.continue/config.yaml</code> exists, WhyBase automatically saves a backup to <code>~/.continue/config.yaml.whybase.bak</code> before editing, or pass <code>--no-global</code> to skip modifying global user config.</li>
+        <li>Global <code>~/.continue/config.yaml</code> is only modified when Continue is active or explicitly requested (via <code>--ide continue</code> or <code>--all</code>), and WhyBase saves <code>~/.continue/config.yaml.whybase.bak</code> beforehand (or pass <code>--no-global</code>).</li>
       </ul>
 
       <h2 id="ai-editors">Using <code>@whybase-ai</code> &amp; AI Editors</h2>
       <p>Every <code>init</code>, <code>sync</code>, <code>watch</code>, and post-commit hook generates <code>.ai-context/whybase-ai.md</code> (and exposes it via the <code>whybase-ai</code> MCP prompt and <code>whybase://overview</code> resource). In any new chat in Cursor, Claude Code, Antigravity, Windsurf, or VS Code, mention <strong><code>@whybase-ai</code></strong> to load your project's stack, module directory map, exported symbols, core hubs, detected routes, fragile hotspots, recent commits, and guardrails in one shot—without reading raw <code>graph.json</code>.</p>
-      <p><code>whybase init --all</code> automatically registers MCP targets in <code>.mcp.json</code>, <code>.cursor/mcp.json</code>, <code>.vscode/mcp.json</code>, <code>.windsurf/mcp.json</code>, and <code>~/.continue/config.yaml</code>. Reload your editor window and ask:</p>
+      <p><code>whybase init</code> registers the MCP config for your active IDE (or all of <code>.mcp.json</code>, <code>.cursor/mcp.json</code>, <code>.vscode/mcp.json</code>, <code>.windsurf/mcp.json</code>, and <code>~/.continue/config.yaml</code> with <code>--all</code>). Reload your editor window and ask:</p>
       <pre class="code-block mono">"@whybase-ai Give me an architectural overview before I add a new billing route."
 "Why does this lock exist and what breaks if I edit src/billing/webhook.ts?"
 "Check fragile zones in this repo before refactoring."
@@ -173,7 +178,7 @@ whybase ui</pre>
           <tr><th>Command</th><th>Purpose</th></tr>
         </thead>
         <tbody>
-          <tr><td class="mono">whybase init [--all] [--local] [--ollama] [--no-hook] [--no-global] [--dry-run] [--sync-rules]</td><td>Initializes <code>.ai-context/</code>, builds Git + AST graph, registers MCP targets, and installs the post-commit hook.</td></tr>
+          <tr><td class="mono">whybase init [--all] [--ide list] [--local] [--ollama] [--no-hook] [--no-global] [--dry-run] [--sync-rules]</td><td>Initializes <code>.ai-context/</code>, builds Git + AST graph, auto-detects active IDE MCP config, and installs the post-commit hook.</td></tr>
           <tr><td class="mono">whybase ui [--port 4173] [--no-open] [--no-watch]</td><td>Starts the authenticated localhost dashboard with live SSE sync.</td></tr>
           <tr><td class="mono">whybase watch</td><td>Watches source files and keeps <code>.ai-context/.cache/graph.json</code> updated live.</td></tr>
           <tr><td class="mono">whybase sync [--ollama]</td><td>Incrementally re-scans Git history and AST dependencies via <code>mtimeMs</code> cache.</td></tr>
