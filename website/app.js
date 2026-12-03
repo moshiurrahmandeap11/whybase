@@ -99,11 +99,14 @@ const MCP_EXAMPLES = {
 }`,
   record_decision: `{
   "saved": true,
+  "reviewNote": "Saved with status \\"ai-unreviewed\\". A human can approve it in whybase ui or via git review.",
   "decision": {
     "id": "002-keep-retry-backoff",
     "title": "Keep exponential retry backoff",
     "rule": "Do not lower upstream timeout below 8000ms.",
     "paths": ["src/integrations/**"],
+    "source": "ai-mcp",
+    "status": "ai-unreviewed",
     "filePath": ".ai-context/decisions/002-keep-retry-backoff.md"
   }
 }`

@@ -50,7 +50,7 @@
         "name": "WhyBase",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "softwareVersion": "0.1.0",
+        "softwareVersion": "0.1.2",
         "url": "https://whybase.moshiur.pro/",
         "downloadUrl": "https://www.npmjs.com/package/whybase",
         "codeRepository": "https://github.com/moshiurrahmandeap11/whybase",
@@ -67,6 +67,7 @@
         },
         "featureList": [
           "Zero-config Model Context Protocol (MCP) stdio server",
+          "Instant @whybase-ai project brief (.ai-context/whybase-ai.md) and MCP prompt",
           "Multi-language AST dependency and symbol-level caller graph",
           "Git commit history, bug-fix hotspots, and co-change coupling analysis",
           "Downstream blast-radius traversal for files, routes, and tests",
@@ -148,16 +149,16 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <span class="tag tag-blue mono">v0.1.0 · MCP KNOWLEDGE SERVER</span>
+          <span class="tag tag-blue mono">v0.1.2 · MCP KNOWLEDGE SERVER</span>
           <h1 class="display">Codebase memory for every AI coding tool.</h1>
           <p class="hero-lead">
-            <code>@codebase</code> knows what is written today. <strong>WhyBase</strong> knows <em>why</em> it exists, which symbols break if you change it, and which files are fragile — 100% locally.
+            <code>@codebase</code> knows what is written today. <strong>WhyBase</strong> knows <em>why</em> it exists, which symbols break if you change it, and gives any new AI chat full project context via <code>@whybase-ai</code> — 100% locally.
           </p>
 
           <div class="install-box">
             <span class="mono" style="color:#6ee7b7;">$</span>
-            <code class="install-cmd mono">npx whybase init</code>
-            <button class="copy-btn mono" data-copy="npx whybase init">Copy</button>
+            <code class="install-cmd mono">npx whybase init --all --sync-rules</code>
+            <button class="copy-btn mono" data-copy="npx whybase init --all --sync-rules">Copy</button>
           </div>
 
           <div class="hero-cta-row">
@@ -216,10 +217,11 @@
             <div data-win-panel="cli" class="hidden">
               <pre class="code-block mono" style="border:none; padding:6px;">$ npx whybase init --all --sync-rules
 
-  WHYBASE v0.1.0  |  Universal .ai-context MCP Knowledge Server
+  WHYBASE v0.1.2  |  Universal .ai-context MCP Knowledge Server
 
   [OK] Indexed 1,518 code files (1,037 commits across 12 git repos)
   [OK] Detected 30 fragile/hotspot files
+  [OK] Generated .ai-context/whybase-ai.md (@whybase-ai brief)
   [OK] Configured MCP targets: .mcp.json, .cursor/mcp.json, .vscode/mcp.json, .windsurf/mcp.json
   [OK] Installed non-blocking git post-commit sync hook
   [OK] Synced rules: .cursorrules, CLAUDE.md, .continuerules, AGENTS.md</pre>
@@ -284,12 +286,12 @@
             <p>Run <code>whybase ui</code> to inspect interactive dependency graphs, expandable blast-radius flows, live SSE sync, and click files open directly inside your running IDE.</p>
           </article>
           <article class="card">
-            <h3>PR Check CI Quality Gate</h3>
-            <p>Run <code>whybase pr-check</code> in GitHub Actions to generate blast-radius Markdown summaries and fail builds when fragile or impact thresholds are exceeded.</p>
+            <h3>Instant <code>@whybase-ai</code> Brief</h3>
+            <p>Generates <code>.ai-context/whybase-ai.md</code> plus the <code>whybase-ai</code> MCP prompt so mentioning <code>@whybase-ai</code> in any new AI chat loads your stack, modules, hubs, hotspots, and rules at once.</p>
           </article>
           <article class="card">
-            <h3>100% Private Local Sync</h3>
-            <p>Zero API keys required. Optionally connect a local Ollama model (<code>--ollama</code>) to attach plain-English risk summaries to your hottest fragile modules.</p>
+            <h3>PR Check CI &amp; Private Sync</h3>
+            <p>Zero cloud APIs. Run <code>whybase pr-check</code> in GitHub Actions to block risky PRs, or pass <code>--ollama</code> for local AI summaries on fragile zones.</p>
           </article>
         </div>
       </div>
@@ -392,7 +394,7 @@
           </details>
           <details class="faq-item">
             <summary>Can I share WhyBase rules and decisions with my team via Git?</summary>
-            <p>Yes. Rules (<code>.ai-context/rules.yaml</code>) and ADRs (<code>.ai-context/decisions/*.md</code>) are plain human-readable files meant to be committed to Git, while <code>.ai-context/.cache/</code> stays git-ignored per developer machine.</p>
+            <p>Yes. Rules (<code>.ai-context/rules.yaml</code>), ADRs (<code>.ai-context/decisions/*.md</code>), and <code>.ai-context/whybase-ai.md</code> are plain Markdown/YAML files meant to be committed to Git, while <code>.ai-context/.cache/</code> stays git-ignored per developer machine.</p>
           </details>
         </div>
       </div>
@@ -401,7 +403,7 @@
 
   <footer>
     <div class="container footer-inner">
-      <div>WhyBase v0.1.0 · MIT License · Built by <a href="https://moshiur.pro" target="_blank" rel="noopener" style="color:var(--text);">Moshiur Rahman Deap</a></div>
+      <div>WhyBase v0.1.2 · MIT License · Built by <a href="https://moshiur.pro" target="_blank" rel="noopener" style="color:var(--text);">Moshiur Rahman Deap</a></div>
       <div class="footer-links mono">
         <a href="/docs">Docs</a>
         <a href="https://www.npmjs.com/package/whybase" target="_blank" rel="noopener">npm</a>
